@@ -26,7 +26,27 @@ npm run dev
 
 ## 部署
 
-部署目標是免費 GitHub Pages。只有 index.html、style.css、src、vendor 為公開網站檔案。使用者截圖、成品與測試私人檔都不提交 Git。正式網址與部署結果將記錄在 TEST_STATUS.md。
+程式儲存庫：[Dylan5465/melaleuca-image-marker](https://github.com/Dylan5465/melaleuca-image-marker)。GitHub Free 的 Pages 使用公開程式庫；其中只放工具與模型，不放任何使用者圖片。
+
+部署使用 `.github/workflows/pages.yml`，推送到 `codex/v1-image-marker` 或 `main` 後自動執行測試、資源完整性核對，僅封裝 index.html、style.css、src、vendor，發布至 Pages。README、private/、測試資料、node_modules 與其他專案不在網站封裝內。
+
+自行部署時：建立免費公開儲存庫、推送本專案，在 Settings → Pages 選 GitHub Actions，執行 Publish image marker 工作流程。靜態資源已包含，不需要 API key、環境變數或付費服務；套件有更新才需重新 npm ci 與 prepare:assets，再提交 vendor。
+
+預定網址為 https://dylan5465.github.io/melaleuca-image-marker/ ，正式發布結果以 TEST_STATUS.md 的成功驗證紀錄為準。
+
+## iPhone 使用
+
+1. 用 Safari 開啟正式 HTTPS 網址，點「選擇圖片」，可一次選多張。
+2. 等待逐張本機辨識。第一次會下載本站 OCR 引擎與模型，請保持分頁開啟；圖片不會上傳。可先修改姓名／點數，OCR 不覆寫您已編輯的欄位。
+3. 確認每張圖的姓名與本月點數，點「確認並製作圖片」。辨識留白時請手動補上；不把其他月份或單筆訂單點數當作本月點數。
+4. 預覽完整成品，確認紅字位置。可「儲存圖片」；若 Safari 開啟圖片，長按或從系統分享選單選「儲存影像」。下載一般會放到「檔案」App 的下載項目。
+5. 點「分享圖片」，在 iOS 系統選單選 LINE，再自行選擇對話。傳送的是 PNG 圖片檔；若不支援，先儲存再由相簿分享。程式不代您發送訊息。
+
+重新整理會清除分頁裡的圖片與結果，請先儲存成品。一般 PNG/JPG/WebP 依瀏覽器支援處理；HEIC 是否能解碼依 Safari／系統而定，無法開啟時改存 PNG/JPG，程式不會假裝成功。
+
+## 開發回歸
+
+`npm test` 與 `npm run check` 不需要真實顧客圖片。瀏覽器完整流程可在預覽啟動後執行 `node tests/browser.mjs`，需要開發機安裝 playwright-core（或以 PLAYWRIGHT_MODULE 指定既有 index.mjs）及 Chrome（可用 CHROMIUM_PATH 指定）。測試會產生明確虛構圖片，放在 ignored private/，實際執行 OCR、合成與下載，並以分享替身檢查 File 與使用者手勢；不算 iPhone／LINE 實機驗收。
 
 ## 驗收
 

@@ -6,6 +6,6 @@ Phase A：程式與本機實際 OCR 測試 PASS；iPhone 實機 NOT_RUN。見 ch
 
 Phase B：程式、真實 PNG 合成／下載與人工檢視虛構成品 PASS；iPhone 實機 NOT_RUN。見 checkpoints/phase-b.md。
 
-Phase C：NOT_RUN。GitHub Pages 與 iPhone 圖片分享尚未完成，不宣稱已有正式網址或 LINE 驗收通過。
+Phase C：分享程式、PNG File／使用者手勢／取消／下載替代測試 PASS；GitHub Pages 部署進行中，iPhone／LINE 實機 NOT_RUN。詳見 checkpoints/phase-c.md 與 checkpoints/browser-regression.txt。
 
 禁止把使用者圖片、OCR 原文、姓名或點數存入 Git、測試 fixture、日誌或第三方服務。測試使用明確虛構內容。

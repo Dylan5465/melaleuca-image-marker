@@ -1,6 +1,7 @@
 import {recognizeImage,stopOCR} from './ocr.mjs';
 import {suggestFields,validateFields} from './recognition.mjs';
 import {renderMarkedImage} from './render.mjs';
+import {supportsFileShare,shareImageFile} from './share.mjs';
 
 const picker=document.querySelector('#image-input');
 const cards=document.querySelector('#cards');
@@ -39,6 +40,7 @@ function addImage(file) {
   });
   element.querySelector('.retry').addEventListener('click',()=>{job.done=false;runQueue();});
   element.querySelector('.make').addEventListener('click',()=>makeImage(job));
+  element.querySelector('.share').addEventListener('click',()=>shareImage(job));
   cards.append(element);document.querySelector('#empty-state').hidden=true;
 }
 
@@ -119,11 +121,28 @@ async function makeImage(job) {
     if(job.removed||job.revision!==revision){if(!job.removed)message.textContent='欄位已更新，請再次按製作圖片。';return;}
     if(job.resultURL)URL.revokeObjectURL(job.resultURL);
     job.resultBlob=result.blob;job.resultURL=URL.createObjectURL(result.blob);
+    job.resultFile=new File([result.blob],`melaleuca-marked-${job.id}.png`,{type:'image/png'});
     el.querySelector('.result-image').src=job.resultURL;
     const save=el.querySelector('.save');save.href=job.resultURL;save.download=`melaleuca-marked-${job.id}.png`;
     el.querySelector('.result').hidden=false;
-    el.querySelector('.share').hidden=true;
+    const share=el.querySelector('.share');share.hidden=false;share.disabled=!supportsFileShare(job.resultFile);
+    el.querySelector('.save-hint').textContent=share.disabled?'此瀏覽器暫不支援圖片檔分享，請先儲存圖片，再從相簿分享到 LINE。':'點「分享圖片」後在系統選單選 LINE。儲存若開啟圖片，可長按或從系統分享選單選「儲存影像」。';
     message.textContent=`已製作 ${result.width} × ${result.height} PNG。${result.scaled?'超大圖片已等比例縮小，整張內容完整保留。':'原圖尺寸與內容完整保留。'}請預覽紅字位置後儲存。`;
   } catch(error) {if(!job.removed)message.textContent=error.message||'無法製作圖片，請重試。';}
   finally {composing=false;updateMakeButtons();}
+}
+
+async function shareImage(job) {
+  if(!job.resultFile||job.removed)return;
+  const button=job.element.querySelector('.share');button.disabled=true;
+  const result=await shareImageFile(job.resultFile);
+  if(job.removed)return;
+  const messages={
+    'handed-off':'圖片已交給系統分享。是否已送達，請在您選擇的 LINE 對話核對。',
+    cancelled:'已取消分享，成品仍可儲存或再次分享。',
+    unsupported:'此瀏覽器不支援圖片檔分享，請先儲存圖片，再從相簿分享到 LINE。',
+    failed:'這次分享未完成。可重試，或先儲存圖片再從相簿分享。',
+  };
+  job.element.querySelector('.save-hint').textContent=messages[result];
+  button.disabled=!supportsFileShare(job.resultFile);
 }

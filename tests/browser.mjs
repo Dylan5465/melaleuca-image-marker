@@ -36,6 +36,25 @@ try {
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.equal(requests.every(r=>new URL(r.url).origin===new URL(origin).origin&&r.method==='GET'),true);
   console.log('PASS actual Traditional Chinese OCR, editable fields, 390px layout, same-origin GET-only traffic.');
-  await page.screenshot({path:'private/phase-a-mobile.png',fullPage:true});
+  await page.locator('.make').click();
+  await page.locator('.result').waitFor({state:'visible'});
+  const pixels=await page.locator('.result-image').evaluate(async img=>{
+    if(!img.complete)await new Promise(resolve=>img.onload=resolve);
+    const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+    const x=c.getContext('2d');x.drawImage(img,0,0);const rgba=x.getImageData(0,0,c.width,c.height).data;
+    let red=0;for(let i=0;i<rgba.length;i+=4)if(rgba[i]>220&&rgba[i+1]<60&&rgba[i+2]<60)red++;
+    return {width:c.width,height:c.height,red,topLeft:[...rgba.slice(0,4)],bottomRight:[...rgba.slice(-4)]};
+  });
+  assert.equal(pixels.width,1080);assert.equal(pixels.height,1500);assert.ok(pixels.red>1000);
+  assert.deepEqual(pixels.topLeft,[255,255,255,255]);assert.deepEqual(pixels.bottomRight,[255,255,255,255]);
+  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('.save').click()]);
+  await download.saveAs('private/fictional-output.png');
+  const png=await readFile('private/fictional-output.png');
+  assert.equal(png.subarray(1,4).toString(),'PNG');assert.equal(png.readUInt32BE(16),1080);assert.equal(png.readUInt32BE(20),1500);
+  await page.locator('.name-input').fill('林小明');
+  assert.equal(await page.locator('.result').isVisible(),false);
+  await page.locator('.make').click();await page.locator('.result').waitFor({state:'visible'});
+  console.log('PASS real PNG composition, original dimensions/corners, red pixels, download, manual edit invalidation and rebuild.');
+  await page.screenshot({path:'private/phase-b-mobile.png',fullPage:true});
   if(errors.length)console.log('Browser errors:',JSON.stringify(errors));
 }finally {await context.close();await browser.close();}

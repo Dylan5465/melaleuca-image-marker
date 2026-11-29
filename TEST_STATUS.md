@@ -4,7 +4,7 @@
 
 Phase A：程式與本機實際 OCR 測試 PASS；iPhone 實機 NOT_RUN。見 checkpoints/phase-a.md。
 
-Phase B：IN_PROGRESS。
+Phase B：程式、真實 PNG 合成／下載與人工檢視虛構成品 PASS；iPhone 實機 NOT_RUN。見 checkpoints/phase-b.md。
 
 Phase C：NOT_RUN。GitHub Pages 與 iPhone 圖片分享尚未完成，不宣稱已有正式網址或 LINE 驗收通過。
 

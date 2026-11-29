@@ -1,0 +1,12 @@
+node_modules/
+private/
+test-results/
+.DS_Store
+.env*
+*.png
+*.jpg
+*.jpeg
+*.heic
+*.webp
+*.log
+*.har

@@ -32,7 +32,7 @@ npm run dev
 
 自行部署時：建立免費公開儲存庫、推送本專案，在 Settings → Pages 選 GitHub Actions，執行 Publish image marker 工作流程。靜態資源已包含，不需要 API key、環境變數或付費服務；套件有更新才需重新 npm ci 與 prepare:assets，再提交 vendor。
 
-正式網址：[美樂家圖片紅字標記工具 V1.0](https://dylan5465.github.io/melaleuca-image-marker/)。已於 2026-11-30 確認 Pages 部署成功、HTTPS 200，並在正式網址實際執行 OCR、雙圖合成及 PNG 下載。
+正式網址：[美樂家圖片紅字標記工具 V1.0.1](https://dylan5465.github.io/melaleuca-image-marker/?v=1.0.1)。已於 2026-11-30 確認 Pages 部署成功、HTTPS 200，並在正式網址實際執行雙圖自動 OCR／合成及 PNG 下載。請確認頁面顯示 V1.0.1；此網址含版本參數，可避免繼續開到舊入口。
 
 ## iPhone 使用
 

@@ -20,7 +20,8 @@
 - OCR 模型下載被刻意阻擋時，已填欄位的兩張圖片仍可用一次批次製作立即產圖，舊 OCR 不覆寫結果。見 checkpoints/priority-regression.txt、priority-webkit-regression.txt。
 - 網路監控只允許同來源 GET／HEAD，未發出圖片或 OCR 上傳。測試圖片皆為虛構，位於 ignored private/，未上傳 GitHub。
 - WebKit 保留舊模型參數警告與一則樣式 CSP 拒絕紀錄，未放寬 CSP；測試完成。這些桌面引擎測試**不是 iPhone 真實截圖辨識驗收**。
-- V1.0.1 iPhone 自動流程及 LINE 收圖：**PENDING**。發布及正式網址回歸另記 checkpoints/v1.0.1-automatic.md。
+- V1.0.1 已正式發布（Commit e991406；Actions 46289270771 重跑成功）。HTTPS 200／頁面 V1.0.1 核對、正式網址雙圖自動產圖／PNG 下載回歸 PASS，見 checkpoints/automatic-production-regression.txt；發布細節見 checkpoints/v1.0.1-automatic.md。
+- V1.0.1 iPhone 真實截圖自動流程及 LINE 收圖：**PENDING**。
 
 ## 原 V1.0 紀錄
 

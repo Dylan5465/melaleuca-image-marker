@@ -13,6 +13,8 @@
 - 分享使用測試替身驗證 PNG File、只有 files 欄位、點擊當下仍有 user activation；取消與不支援時成品／下載保留 PASS。
 - 模型／引擎／圖片處理只用同來源 GET；沒有外部圖片傳送。詳見 browser-regression.txt。
 
-GitHub Pages 設定及靜態部署流程已備妥；正式部署與 HTTPS 確認結果待後續寫入。
+GitHub Pages 已發布：https://dylan5465.github.io/melaleuca-image-marker/ 。Actions run 46286548352（Commit 944b93d）成功，HTTPS 200 已核對。正式網址再次實際執行相同 OCR／合成／下載回歸 PASS，見 production-regression.txt。
 
-**iPhone Safari 選圖／OCR／相簿儲存及實際 LINE 圖片分享：NOT_RUN。** 桌面手機尺寸與分享替身都不能作為實機通過。
+另外執行 WebKit 26.4：可實際 OCR、讀到本月點數及第二張姓名；第一張虛構姓名辨識不穩，介面留白，測試人工修正後產圖／下載／分享替身流程 PASS。這是人工修正路徑通過，**不是兩張姓名全數自動辨識通過**。原始觀察見 webkit-regression.txt；有固定舊模型參數警告及一則樣式 CSP 拒絕，未放寬 CSP。
+
+此階段建立時 iPhone 實機尚未測。後續使用者已回報可選圖、輸入姓名／點數後可製作，但自動辨識不足。最新狀態與 V1.0.1 修正見 TEST_STATUS.md 與 v1.0.1-automatic.md；相簿儲存與 LINE 收圖仍未確認。桌面測試與分享替身不能作為實機通過。

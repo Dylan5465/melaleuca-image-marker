@@ -8,16 +8,16 @@
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="在手機本機辨識截圖的姓名與本月點數，確認後加上大紅字，逐張儲存或分享。圖片不上傳。">
   <title>美樂家圖片紅字標記工具 V1.0</title>
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=1.0.1">
   <script defer src="./vendor/tesseract/tesseract.min.js"></script>
-  <script type="module" src="./src/app.mjs"></script>
+  <script type="module" src="./src/app.mjs?v=1.0.1"></script>
 </head>
 <body>
   <main>
     <header>
-      <p class="eyebrow">圖片留在手機裡 · V1.0</p>
+      <p class="eyebrow">圖片留在手機裡 · V1.0.1</p>
       <h1>姓名、點數<br>一眼就看到。</h1>
-      <p class="intro">選擇截圖，確認辨識結果，再製作大紅字圖片。</p>
+      <p class="intro">一次選多張，清楚辨識後自動加上大紅字。</p>
     </header>
     <section class="upload-box" aria-label="選擇圖片">
       <label class="button primary upload-label" for="image-input"><span class="plus" aria-hidden="true">＋</span> 選擇圖片</label>
@@ -25,7 +25,8 @@
       <p>可一次選多張，每張獨立辨識與輸出。</p>
       <p class="privacy">所有 OCR 與合成都在瀏覽器內完成。<br>圖片、姓名與點數不會上傳。</p>
     </section>
-    <p id="global-status" class="global-status" role="status" aria-live="polite">選圖後會自動開始辨識；結果需由您確認。</p>
+    <div id="batch-actions" class="batch-actions" hidden><button type="button" id="recognize-all" class="button secondary">重新辨識全部</button><button type="button" id="make-all" class="button primary">確認並製作全部</button></div>
+    <p id="global-status" class="global-status" role="status" aria-live="polite">選圖後自動辨識整批並產圖。只有不明確的欄位需要確認。</p>
     <section id="cards" aria-label="圖片與辨識結果"></section>
     <section id="empty-state" class="empty-state">
       <div class="sample-mark" aria-hidden="true"><span>姓名：王小美</span><span>本月點數：35點</span></div>
@@ -43,10 +44,11 @@
         <label>姓名<input class="name-input" type="text" maxlength="40" autocomplete="off" placeholder="確認或輸入姓名" required></label>
         <label>本月點數<div class="points-field"><input class="points-input" type="text" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="例如 35.5" required><span>點</span></div></label>
       </div>
-      <p class="confirm-hint">請核對姓名與「本月」點數。辨識不明確時會留白。</p>
+      <p class="confirm-hint">辨識明確時自動產圖；有疑義才留白。成品仍請核對姓名、點數及月份。</p>
       <details class="raw-details"><summary>檢視 OCR 原始文字</summary><pre class="raw-text">尚未辨識</pre></details>
       <button type="button" class="retry quiet" hidden>重新辨識</button>
-      <button type="button" class="make button primary" disabled>確認並製作圖片</button>
+      <button type="button" class="make button primary">確認並製作圖片</button>
+      <p class="action-status" role="status" aria-live="polite"></p>
       <div class="result" hidden>
         <h3>成品預覽</h3>
         <img class="result-image" alt="已加上紅字的完整成品">

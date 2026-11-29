@@ -1,26 +1,26 @@
 
-> melaleuca-image-marker@1.0.0 test
+> melaleuca-image-marker@1.0.1 test
 > node --test tests/*.test.mjs
 
-✔ points accept zero, decimal and valid comma groups without rounding (0.766375ms)
-✔ unambiguous explicit labels are suggestions requiring confirmation (1.188917ms)
-✔ conflicting or low confidence candidates never silently win (0.104917ms)
-✔ order/date/previous-month numbers cannot be inferred as current monthly points (0.7265ms)
-✔ manual fields validate before composition (0.676417ms)
-✔ normal images preserve dimensions; very long images preserve full aspect ratio within mobile limits (0.765791ms)
-✔ overlay has exactly two centered lines and avoids a covered middle text region (0.231041ms)
-✔ share sends a prepared PNG File synchronously, without a URL (1.177375ms)
-✔ unsupported, insecure, cancelled and failed sharing preserve a download fallback (0.202084ms)
-ℹ tests 9
+✔ points accept zero, decimal and valid comma groups without rounding (0.815125ms)
+✔ high confidence unambiguous labels can render automatically (2.580875ms)
+✔ single-member 姓名 / 點數 template supports inline, separate and table headings (1.187334ms)
+✔ prominent unlabelled profile name and nearby header number are recognized spatially (1.16575ms)
+✔ multiple people, competing values and insufficient confidence still prevent automatic output (0.403875ms)
+✔ value word scores exclude punctuation but cannot inherit high label confidence (0.184917ms)
+✔ two sizes may confirm matching fields; disagreements or two weak readings never auto-render (0.139208ms)
+✔ conflicting or low confidence candidates never silently win (0.084291ms)
+✔ order/date/previous-month numbers cannot be inferred as current monthly points (0.104375ms)
+✔ manual fields validate before composition (0.74625ms)
+✔ normal images preserve dimensions; very long images preserve full aspect ratio within mobile limits (0.770458ms)
+✔ overlay has exactly two centered lines and avoids a covered middle text region (0.375834ms)
+✔ share sends a prepared PNG File synchronously, without a URL (0.9075ms)
+✔ unsupported, insecure, cancelled and failed sharing preserve a download fallback (0.188875ms)
+ℹ tests 14
 ℹ suites 0
-ℹ pass 9
+ℹ pass 14
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 53.280167
-
-> melaleuca-image-marker@1.0.0 check
-> node --check src/app.mjs && node --check src/ocr.mjs && node --check src/recognition.mjs && node --check src/render.mjs && node --check src/share.mjs && node scripts/check-static.mjs
-
-PASS static asset integrity, same-origin OCR paths, no app uploads/storage/HTML injection/logging.
+ℹ duration_ms 66.564708

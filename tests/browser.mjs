@@ -2,8 +2,9 @@
 // Never put user screenshots or OCR output in test fixtures or logs.
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright-core');
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
+const engines=await import(process.env.PLAYWRIGHT_MODULE||'playwright-core');
+const engine=process.env.BROWSER_ENGINE||'chromium';
+const browser=await engines[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true}:{headless:true});
 const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
 await context.addInitScript(()=>{
   Object.defineProperty(navigator,'canShare',{configurable:true,value:({files})=>files?.[0] instanceof File&&files[0].type==='image/png'});
@@ -28,14 +29,14 @@ try {
     const c=document.createElement('canvas');c.width=1080;c.height=1500;const x=c.getContext('2d');
     x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#153829';
     x.font='bold 64px "PingFang TC", sans-serif';
-    x.fillText(`姓名：${name}`,90,250);x.fillText(`本月點數：${index===0?'35.5':'0'}點`,90,420);
+    x.fillText(`姓名：${name}`,90,250);x.fillText(`${index===0?'本月點數':'點數'}：${index===0?'35.5':'0'}點`,90,420);
     x.font='36px "PingFang TC", sans-serif';x.fillText('這是虛構的開發驗證圖片',90,600);
     return c.toDataURL('image/png').split(',')[1];
   }));
   await mkdir('private',{recursive:true});
   const buffer=Buffer.from(data[0],'base64');await writeFile('private/fictional-input.png',buffer);
   await page.locator('#image-input').setInputFiles(data.map((d,i)=>({name:`fictional-${i}.png`,mimeType:'image/png',buffer:Buffer.from(d,'base64')})));
-  await page.waitForFunction(()=>document.querySelector('.make')?.disabled===false,{},{timeout:120000});
+  await page.waitForFunction(()=>document.querySelector('#global-status')?.textContent.startsWith('全部處理完成'),{},{timeout:120000});
   assert.equal(await page.locator('.image-card').count(),2);
   const first=page.locator('.image-card').nth(0);const second=page.locator('.image-card').nth(1);
   const raw=await first.locator('.raw-text').textContent();
@@ -43,10 +44,12 @@ try {
   console.log('OCR fixture result:',JSON.stringify({fields,raw}));
   assert.equal(fields.name,'王小美');assert.equal(fields.points,'35.5');
   assert.equal(await second.locator('.name-input').inputValue(),'林小明');assert.equal(await second.locator('.points-input').inputValue(),'0');
+  assert.equal(await first.locator('.result').isVisible(),true);assert.equal(await second.locator('.result').isVisible(),true);
+  console.log('PASS both clear images produced automatically after one multi-file selection, without per-image typing or clicking.');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.equal(requests.every(r=>new URL(r.url).origin===new URL(origin).origin&&r.method==='GET'),true);
-  console.log('PASS actual Traditional Chinese OCR, editable fields, 390px layout, same-origin GET-only traffic.');
-  await first.locator('.make').click();
+  console.log(`PASS ${engine} actual Traditional Chinese OCR execution, expected names/points (including generic 點數 label), editable fields, 390px layout, same-origin GET-only traffic.`);
+  await page.locator('#make-all').click();
   await first.locator('.result').waitFor({state:'visible'});
   const pixels=await first.locator('.result-image').evaluate(async img=>{
     if(!img.complete)await new Promise(resolve=>img.onload=resolve);

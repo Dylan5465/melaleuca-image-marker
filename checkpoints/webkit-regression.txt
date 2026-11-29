@@ -1,0 +1,6 @@
+OCR fixture result: {"fields":{"name":"","points":"35.5"},"raw":"姓名 FINES\n\n本月點數:35.5點\n\n這是虛構的開發驗證圖乒\n"}
+WEBKIT OCR accuracy observation: {"first":{"name":"","points":"35.5"},"second":{"name":"林小明","points":"0"}}
+PASS actual Traditional Chinese OCR execution, monthly points and manual name correction, editable fields, 390px layout, same-origin GET-only traffic.
+PASS real PNG composition, original dimensions/corners, red pixels, download, manual edit invalidation and rebuild.
+PASS two-image isolation, 0 points, PNG File share in user activation, cancellation, and unsupported share download fallback. Actual iPhone/LINE: NOT_RUN.
+Browser errors: ["Warning: Parameter not found: language_model_ngram_on","Warning: Parameter not found: segsearch_max_char_wh_ratio","Warning: Parameter not found: language_model_ngram_space_delimited_language","Warning: Parameter not found: language_model_use_sigmoidal_certainty","Warning: Parameter not found: language_model_ngram_nonmatch_score","Warning: Parameter not found: classify_integer_matcher_multiplier","Warning: Parameter not found: assume_fixed_pitch_char_segment","Warning: Parameter not found: allow_blob_division","Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy."]

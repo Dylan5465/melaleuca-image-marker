@@ -1,0 +1,2 @@
+PASS webkit: two confirmed PNGs produced in 75ms while OCR model download remained blocked; no per-card make clicks.
+PASS late OCR initialization does not overwrite manually confirmed fields/results; no uncaught page errors.

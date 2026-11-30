@@ -37,4 +37,4 @@ V1.0.1 iPhone：上傳 4 張真實截圖、產生 0 張成品；部分姓名未�
 
 版本入口：https://dylan5465.github.io/melaleuca-image-marker/?v=1.0.2
 
-發布結果與正式網址回歸記於 checkpoints/v1.0.2.md。V1.0／V1.0.1 的舊紀錄見 checkpoints/v1.0.1-test-history.md；既有 Checkpoint、Commit 與已停止的網站擷取專案保留。
+來源 Commit 3a6da13 已部署，Actions 46340481237 成功。HTTPS 200／V1.0.2 入口核對及正式網址虛構雙圖區域 OCR、自動 PNG、下載與分享替身回歸 PASS，見 checkpoints/v1.0.2-production.txt；發布結果詳見 checkpoints/v1.0.2.md。V1.0／V1.0.1 的舊紀錄見 checkpoints/v1.0.1-test-history.md；既有 Checkpoint、Commit 與已停止的網站擷取專案保留。

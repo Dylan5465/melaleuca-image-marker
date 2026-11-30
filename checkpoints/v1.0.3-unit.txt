@@ -1,0 +1,44 @@
+
+> melaleuca-image-marker@1.0.3 test
+> node --test tests/*.test.mjs
+
+✔ 100% identity/interface labels cannot pass any name candidate or fallback path (5.936875ms)
+✔ complete label lines are excluded while actual single/dual names retain all characters and spaces (0.372ms)
+✔ actual cropped name readings can recover after a label, without a fixed surname list (1.230792ms)
+✔ green label bottom + centered black row override label confidence and stop before task numbers (6.857625ms)
+✔ a colored label without a black name leaves only the name field unresolved (2.952792ms)
+✔ antialiasing on dark text is not a green identity label (0.074958ms)
+✔ a green contact control is not a member identity anchor (2.707291ms)
+✔ points accept zero, decimal and valid comma groups without rounding (1.377958ms)
+✔ high confidence unambiguous labels can render automatically (3.616917ms)
+✔ single-member 姓名 / 點數 template supports inline, separate and table headings (2.138416ms)
+✔ prominent unlabelled profile name and nearby header number are recognized spatially (0.270708ms)
+✔ multiple people, competing values and insufficient confidence still prevent automatic output (0.698958ms)
+✔ value word scores exclude punctuation but cannot inherit high label confidence (0.189125ms)
+✔ two sizes may confirm matching fields; disagreements or two weak readings never auto-render (0.289958ms)
+✔ conflicting or low confidence candidates never silently win (0.632917ms)
+✔ order/date/previous-month numbers cannot be inferred as current monthly points (0.126958ms)
+✔ manual fields validate before composition (0.646208ms)
+✔ actual 本月訂貨點數 label supports zero, integer and decimal without selecting other numbers (0.206125ms)
+✔ complete single/dual names retain original spaces and characters in every name path (0.454ms)
+✔ numeric region rejects tasks, dates, amounts and adjacent numbers even when a whitelist could strip them (0.28425ms)
+✔ partial or failed field cannot erase a successful independent field (0.179334ms)
+✔ numeric consensus requires two actual matching readings and never converts letters or discards a decimal (0.741959ms)
+✔ monthly label anchors its own below/right value; tasks, amounts and dates are outside the crop (1.826458ms)
+✔ narrow-screen wrapped monthly label joins only adjacent same-column pieces (0.158875ms)
+✔ a year beside the heading cannot replace the number underneath it (0.088834ms)
+✔ name crop lies directly below detected avatar, spanning full width for dual names and clipping before account data (0.091375ms)
+✔ pixel avatar detector rejects a blank image and finds a single circle without a name list (54.565875ms)
+✔ number mode restricts digits and every subsequent name call restores Chinese/space recognition (0.126667ms)
+✔ normal images preserve dimensions; very long images preserve full aspect ratio within mobile limits (0.777ms)
+✔ fixed overlay is points first, complete spaced name below, with no added labels (0.17825ms)
+✔ share sends a prepared PNG File synchronously, without a URL (0.986125ms)
+✔ unsupported, insecure, cancelled and failed sharing preserve a download fallback (0.217166ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 109.810459

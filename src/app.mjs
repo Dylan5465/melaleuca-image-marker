@@ -1,6 +1,6 @@
 import {cancelOCR,stopOCR} from './ocr.mjs?v=1.0.2';
-import {recognizeProfile} from './profile-ocr.mjs?v=1.0.2';
-import {retainFields,validateFields} from './recognition.mjs?v=1.0.2';
+import {recognizeProfile} from './profile-ocr.mjs?v=1.0.3';
+import {retainFields,validateFields} from './recognition.mjs?v=1.0.3';
 import {renderMarkedImage} from './render.mjs?v=1.0.2';
 import {supportsFileShare,shareImageFile} from './share.mjs?v=1.0.2';
 

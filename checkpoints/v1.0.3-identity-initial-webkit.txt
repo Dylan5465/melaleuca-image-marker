@@ -1,0 +1,170 @@
+GENERATED case 0 750x1334: {"name":"林小明","points":"","produced":false}
+Generated debug OCR: ── 定位頭像、綠色身分標籤與黑色姓名 ──
+獨立事業代表
+
+林小明
+
+任務
+
+解鎖徽章
+
+帳戶資訊
+
+本月訂貨點數
+
+36
+
+虛構版面型態測試,非真實截圖
+
+
+── 身分標籤下方黑色姓名 ×1 ──
+林小明
+
+
+── 身分標籤下方黑色姓名 ×2 ──
+林小明
+
+
+── 本月訂貨點數數字區域 ──
+360
+
+
+── 本月訂貨點數專用數字 OCR ──
+36
+
+
+── 數字區域獨立重讀 ×2 ──
+36
+
+
+── 數字區域獨立重讀 ×3 ──
+36
+
+
+── 數字區域未限制字元複核 ──
+36
+
+GENERATED case 1 1170x2532: {"name":"王小明 陳小美","points":"","produced":false}
+Generated debug OCR: ── 定位頭像、綠色身分標籤與黑色姓名 ──
+優惠顧客
+
+王小明 陳小美
+
+任務
+
+解鎖徽章
+
+帳戶資訊
+
+本月訂貨點數
+
+36
+
+虛構版面型態測試,非真實截圖
+
+
+── 身分標籤下方黑色姓名 ×1 ──
+王小明 陳小美
+
+
+── 身分標籤下方黑色姓名 ×2 ──
+王小明 陳小點
+
+
+── 本月訂貨點數數字區域 ──
+306
+
+
+── 本月訂貨點數專用數字 OCR ──
+36
+
+
+── 數字區域獨立重讀 ×2 ──
+36
+
+
+── 數字區域獨立重讀 ×3 ──
+36
+
+
+── 數字區域未限制字元複核 ──
+36
+
+GENERATED case 2 1290x2796: {"name":"","points":"36","produced":false}
+Generated debug OCR: ── 定位頭像、綠色身分標籤與黑色姓名 ──
+產品推廣
+
+絞鈺慈
+
+任務
+
+解鎖徽章
+
+帳戶資訊
+
+本月訂貨點數
+
+36
+
+虛構版面型態測試,非真實截圖
+
+
+── 身分標籤下方黑色姓名 ×1 ──
+電鈺慈
+
+
+── 身分標籤下方黑色姓名 ×2 ──
+埋鈺繼
+
+
+── 黑色姓名字高校正 ──
+每鈺慈
+
+
+── 身分標籤下方黑色姓名 ×1 ──
+電鈺慈
+
+
+── 身分標籤下方黑色姓名 ×2 ──
+埋鈺繼
+
+
+── 黑色姓名字高校正 ──
+网鈺慈
+
+
+── 本月訂貨點數數字區域 ──
+36
+
+
+── 本月訂貨點數專用數字 OCR ──
+36
+
+GENERATED case 3 1242x2688: {"name":"王小明 陳小美","points":"35.5","produced":true}
+GENERATED case 4 1080x1920: {"name":"","points":"36","produced":false}
+GENERATED case 5 1170x2532: {"name":"林聯華","points":"0","produced":false}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Generated profile cases failed
++ actual - expected
+
++ [
++   0,
++   1,
++   2,
++   5
++ ]
+- []
+
+    at file:///Users/dylan/Documents/ChatGPT/%E7%BE%8E%E6%A8%82%E5%AE%B6/melaleuca-image-marker/tests/profile-browser.mjs:68:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [ 0, 1, 2, 5 ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.21.0

@@ -1,0 +1,224 @@
+GENERATED case 0 750x1334: {"name":"林小明","points":"","produced":false,"nameReview":false,"pointsReview":true}
+Generated debug OCR: ── 定位頭像、綠色身分標籤與黑色姓名 ──
+獨立事業代表
+
+林小明
+
+任務
+
+解鎖徽章
+
+帳戶資訊
+
+本月訂貨點數
+
+36
+
+虛構版面型態測試,非真實截圖
+
+
+── 身分標籤下方黑色姓名 ×1 ──
+林小明
+
+
+── 身分標籤下方黑色姓名 ×2 ──
+林小明
+
+
+── 本月訂貨點數數字區域 ──
+36
+
+
+── 本月訂貨點數專用數字 OCR ──
+30
+
+
+── 數字區域獨立重讀 ×2 ──
+36
+
+
+── 數字區域獨立重讀 ×3 ──
+36
+
+
+── 數字區域未限制字元複核 ──
+36
+
+POINT REVIEW: generated field is unresolved; V1.0.2 point code is unchanged.
+GENERATED case 1 1170x2532: {"name":"王小明 陳小美","points":"","produced":false,"nameReview":false,"pointsReview":true}
+Generated debug OCR: ── 定位頭像、綠色身分標籤與黑色姓名 ──
+優惠顧客
+
+王小明 陳小美
+
+任務
+
+解鎖徽章
+
+帳戶資訊
+
+本月訂貨點數
+
+36
+
+虛構版面型態測試,非真實截圖
+
+
+── 身分標籤下方黑色姓名 ×1 ──
+王小明 陳小美
+
+
+── 身分標籤下方黑色姓名 ×2 ──
+王小明 陳小于
+
+
+── 本月訂貨點數數字區域 ──
+306
+
+
+── 本月訂貨點數專用數字 OCR ──
+306
+
+
+── 數字區域獨立重讀 ×2 ──
+36
+
+
+── 數字區域獨立重讀 ×3 ──
+36
+
+
+── 數字區域未限制字元複核 ──
+36
+
+POINT REVIEW: generated field is unresolved; V1.0.2 point code is unchanged.
+GENERATED case 2 1290x2796: {"name":"","points":"","produced":false,"nameReview":true,"pointsReview":true}
+Generated debug OCR: ── 定位頭像、綠色身分標籤與黑色姓名 ──
+產品推廣
+
+組鈺慈
+
+任務
+
+解鎖徽章
+
+帳戶資訊
+
+本月訂貨點數
+
+36
+
+虛構版面型態測試,非真實截圖
+
+
+── 身分標籤下方黑色姓名 ×1 ──
+電鈺慈
+
+
+── 身分標籤下方黑色姓名 ×2 ──
+埋鈺繼
+
+
+── 黑色姓名隔離與字高校正 48 ──
+學鈺慈
+
+
+── 黑色姓名隔離與字高校正 32 ──
+比鈺慈
+
+
+── 身分標籤下方黑色姓名 ×1 ──
+絞鈺慈
+
+
+── 身分標籤下方黑色姓名 ×2 ──
+埋鈺繼
+
+
+── 黑色姓名隔離與字高校正 48 ──
+覺鈺慈
+
+
+── 黑色姓名隔離與字高校正 32 ──
+角鈺慈
+
+
+── 本月訂貨點數數字區域 ──
+306
+
+
+── 本月訂貨點數專用數字 OCR ──
+306
+
+
+── 數字區域獨立重讀 ×2 ──
+36
+
+
+── 數字區域獨立重讀 ×3 ──
+36
+
+
+── 數字區域未限制字元複核 ──
+36
+
+ACCURACY PARTIAL: generated uncommon name was not recognized; manual field required, not counted as OCR success.
+POINT REVIEW: generated field is unresolved; V1.0.2 point code is unchanged.
+GENERATED case 3 1242x2688: {"name":"王小明 陳小美","points":"35.5","produced":true,"nameReview":false,"pointsReview":false}
+GENERATED case 4 1080x1920: {"name":"","points":"","produced":false,"nameReview":true,"pointsReview":true}
+Generated debug OCR: ── 定位頭像、綠色身分標籤與黑色姓名 ──
+獨立事業代表
+
+任務
+
+解鎖徽章
+
+帳戶資訊
+
+本月訂貨點數
+
+36
+
+虛構版面型態測試,非真實截圖
+
+
+── 身分標籤下方黑色姓名 ×1 ──
+7     3
+
+
+── 身分標籤下方黑色姓名 ×2 ──
+/     3
+
+
+── 身分標籤下方黑色姓名 ×1 ──
+7     3
+
+
+── 身分標籤下方黑色姓名 ×2 ──
+/     3
+
+
+── 本月訂貨點數數字區域 ──
+36
+
+
+── 本月訂貨點數專用數字 OCR ──
+30
+
+
+── 數字區域獨立重讀 ×2 ──
+36
+
+
+── 數字區域獨立重讀 ×3 ──
+36
+
+
+── 數字區域未限制字元複核 ──
+36
+
+POINT REVIEW: generated field is unresolved; V1.0.2 point code is unchanged.
+GENERATED case 5 1170x2532: {"name":"林聯華","points":"0","produced":true,"nameReview":false,"pointsReview":false}
+GENERATED case 6 1242x2688: {"name":"陳小美","points":"35.5","produced":true,"nameReview":false,"pointsReview":false}
+SCOPED PASS identity exclusion/name geometry/ordinary single+dual names; automatic=3; name accuracy pending=1; point review=4. NOT full OCR acceptance.
+Real original screenshots: NOT_AVAILABLE. iPhone/LINE acceptance: PENDING.

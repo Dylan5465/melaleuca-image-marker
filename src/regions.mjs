@@ -1,4 +1,4 @@
-import {ocrLines,monthlyLabel,normalizePoints,isPlausibleName} from './recognition.mjs?v=1.0.2';
+import {ocrLines,monthlyLabel,normalizePoints,isPlausibleName,isIdentityLabel,isInterfaceLabel} from './recognition.mjs?v=1.0.3';
 const key=text=>String(text).normalize('NFKC').replace(/\s/g,'').replaceAll('：',':');
 const union=boxes=>({x0:Math.min(...boxes.map(b=>b.x0)),y0:Math.min(...boxes.map(b=>b.y0)),x1:Math.max(...boxes.map(b=>b.x1)),y1:Math.max(...boxes.map(b=>b.y1))});
 export function boundRect(box,width,height,pad=0) {
@@ -88,10 +88,82 @@ export function prominentNameRegion(anchors) {
   if(b.y1-b.y0>h*2.5)return null;
   return boundRect({x0:width*.02,x1:width*.98,y0:b.y0-h*.35,y1:Math.min(account.y0,b.y1+h*.7)},width,height);
 }
-export function cropImage(img,rect,{scale=3,grayscale=false}={}) {
+export const isGreenLabelPixel=(r,g,b)=>g>=75&&g-r>18&&g-Math.max(r,b)>Math.max(18,g*.25);
+const isBlackPixel=(r,g,b)=>Math.max(r,g,b)<150&&Math.max(r,g,b)-Math.min(r,g,b)<65&&!isGreenLabelPixel(r,g,b);
+function colorBands(pixels,predicate,top,bottom,joinGap) {
+  const {data,width,height}=pixels;const bands=[];let band;
+  const gap=joinGap??Math.max(1,Math.round(width*.005));
+  for(let y=Math.max(0,Math.floor(top));y<Math.min(height,Math.ceil(bottom));y++) {
+    let count=0,left=width,right=-1;
+    for(let x=0;x<width;x++){const i=(y*width+x)*4;if(predicate(data[i],data[i+1],data[i+2])){count++;left=Math.min(left,x);right=Math.max(right,x);}}
+    if(count<Math.max(2,width*.004))continue;
+    if(!band||y-band.y1>gap){band={x0:left,y0:y,x1:right+1,y1:y+1,ink:count};bands.push(band);}
+    else{band.x0=Math.min(band.x0,left);band.x1=Math.max(band.x1,right+1);band.y1=y+1;band.ink+=count;}
+  }
+  return bands;
+}
+// Coordinates are located on an analysis copy, then projected back to the
+// original image. OCR never reads the UI preview/thumbnail.
+export function profileNameRegions(pixels,anchors,avatar=null) {
+  const {width,height}=pixels,factor=anchors.width/width;
+  const small=b=>b&&({x0:b.x0/factor,y0:b.y0/factor,x1:b.x1/factor,y1:b.y1/factor});
+  const lines=anchors.lines.map(line=>({...line,bbox:small(line.bbox)}));
+  const circle=small(avatar),account=small(anchors.account),limit=Math.min(height,account?.y0??height);
+  const center=circle?(circle.x0+circle.x1)/2:width/2;
+  const roleLines=lines.filter(line=>isIdentityLabel(line.text)&&line.bbox.y1<limit&&(!circle||line.bbox.y0>=circle.y1-width*.02));
+  const green=colorBands(pixels,isGreenLabelPixel,circle?.y1??0,limit).filter(b=>{
+    const h=b.y1-b.y0,w=b.x1-b.x0;
+    const role=roleLines.some(line=>line.bbox.y0<b.y1+3&&line.bbox.y1>b.y0-3);
+    if(lines.some(line=>isInterfaceLabel(line.text)&&!isIdentityLabel(line.text)&&line.bbox.y0<b.y1+3&&line.bbox.y1>b.y0-3))return false;
+    return h>=width*.01&&h<=width*.10&&w>=width*(role ? .035 : .08)&&w/h>=(role?1.5:3)&&Math.abs((b.x0+b.x1)/2-center)<width*.24;
+  });
+  green.sort((a,b)=>{
+    const near=box=>roleLines.some(line=>line.bbox.y0<box.y1+3&&line.bbox.y1>box.y0-3)?0:1;
+    return near(a)-near(b)||a.y0-b.y0;
+  });
+  const badge=green[0]||roleLines[0]?.bbox;
+  let top=badge?badge.y1+Math.max(1,width*.003):circle?circle.y1+width*.006:0;
+  let bottom=Math.min(limit,top+width*.24);
+  if(!badge&&!circle){
+    let fallback;
+    if(anchors.names.length===1)fallback=anchors.names[0];else fallback=prominentNameRegion(anchors);
+    if(!fallback)return {rects:[],badge:null,evidence:'missing'};
+    const box=small(fallback);top=Math.max(0,box.y0-width*.01);bottom=Math.min(limit,box.y1+width*.035);
+  }
+  const nonName=line=>isInterfaceLabel(line.text)||/^\d+(?:[.,]\d+)?$/.test(key(line.text))||/^(?:任務|(?:已)?解鎖徽章|聯絡方式|連結至聯絡人)(?:\s|[:：\d]|$)/u.test(line.text);
+  const black=colorBands(pixels,isBlackPixel,top,bottom,Math.ceil(width*.012)).filter(b=>{
+    const h=b.y1-b.y0,w=b.x1-b.x0;
+    if(h<Math.max(width*.02,badge?(badge.y1-badge.y0)*.72:0)||w<width*.07||Math.abs((b.x0+b.x1)/2-width/2)>width*.24)return false;
+    return !lines.some(line=>nonName(line)&&line.bbox.y0<b.y1&&line.bbox.y1>b.y0);
+  });
+  if(!black.length)return {rects:[],badge:badge&&{...badge},evidence:badge?'badge-no-black-name':'missing-black-name'};
+  const chosen=[black[0]];
+  for(const next of black.slice(1)){
+    const last=chosen.at(-1),h=last.y1-last.y0;
+    if(next.y0-last.y1>h*.8||Math.abs((next.y1-next.y0)-h)>h*.35)break;
+    chosen.push(next);
+  }
+  const first=chosen[0],last=chosen.at(-1),pad=Math.max(2,(first.y1-first.y0)*.18);
+  const stop=lines.filter(line=>nonName(line)&&line.bbox.y0>=last.y1).reduce((min,line)=>Math.min(min,line.bbox.y0),bottom);
+  const rect=boundRect({x0:0,y0:(first.y0-pad)*factor,x1:anchors.width,y1:Math.min(last.y1+pad,stop)*factor},anchors.width,anchors.height);
+  // The alternate is still below the same label and above task/contact rows.
+  // It recovers glyphs at a tight crop edge, not a different UI text block.
+  const expanded=rect&&boundRect({...rect,y0:Math.max(top*factor,rect.y0-pad*factor),y1:Math.min(stop*factor,rect.y1+pad*factor)},anchors.width,anchors.height);
+  const rects=[rect,expanded].filter(Boolean).filter((r,i,all)=>!all.slice(0,i).some(a=>a.y0===r.y0&&a.y1===r.y1));
+  return {rects,rows:chosen.length,badge:badge&&{...badge},evidence:badge?'badge-bottom+black-row':'avatar-or-explicit+black-row'};
+}
+export function isolateBlackNameInk(canvas) {
+  const copy=document.createElement('canvas');copy.width=canvas.width;copy.height=canvas.height;
+  const ctx=copy.getContext('2d',{willReadFrequently:true});if(!ctx)throw new Error('姓名區域無法分離文字。');ctx.drawImage(canvas,0,0);
+  const pixels=ctx.getImageData(0,0,copy.width,copy.height);
+  for(let i=0;i<pixels.data.length;i+=4){const [r,g,b]=pixels.data.subarray(i,i+3);
+    const value=isBlackPixel(r,g,b)?(r+g+b)/3:255;pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=value;pixels.data[i+3]=255;}
+  ctx.putImageData(pixels,0,0);return copy;
+}
+export function cropImage(img,rect,{scale=3,grayscale=false,native=false}={}) {
   const w=rect.x1-rect.x0,h=rect.y1-rect.y0;
   const factor=Math.min(scale,4,8192/w,8192/h,Math.sqrt(6000000/(w*h)));
-  if(factor<2)throw new Error('辨識區域過大，請人工核對這個欄位。');
+  if(factor<(native?1:2))throw new Error('辨識區域過大，請人工核對這個欄位。');
   const padding=24;let canvas=document.createElement('canvas');
   canvas.width=Math.ceil(w*factor)+padding*2;canvas.height=Math.ceil(h*factor)+padding*2;
   const ctx=canvas.getContext('2d',{willReadFrequently:grayscale});if(!ctx)throw new Error('無法建立區域辨識圖片。');

@@ -1,11 +1,21 @@
 // Conservative candidates. Clear single-member matches can render automatically;
 // ambiguous or unreadable fields stay empty for confirmation.
 export const monthlyLabel=/(?:本月份|當月份|本月|當月)(?:購買|購物|訂貨|訂購|訂單|消費|個人)?(?:總)?(?:點數|點)/u;
+const identityLabels=new Set(['獨立事業代表','優惠顧客','產品推廣','總監','資深總監','高級總監','執行總監','企業總監','資深企業總監']);
+const interfaceLabels=new Set([...identityLabels,'聯絡方式','連結至聯絡人','個人帳戶','基本資料','帳戶資訊','聯絡資料',
+  '姓名','名稱','會員姓名','顧客姓名','會員','顧客','會員編號','顧客編號','點數','本月點數','本月訂貨點數',
+  '電話','手機','性別','購物','訂購','訂貨','消費','日期','總計','合計','任務','解鎖徽章','已解鎖徽章','任務及解鎖徽章',
+  '美樂家','選單','首頁','返回','搜尋','我的親推會員']);
+const labelKey=text=>String(text??'').normalize('NFKC').replace(/\s/g,'').replace(/[:：]$/u,'');
+const rankLabel=/^(?:(?:[一二三四五六七八九十\d]+星|資深|高級|執行|企業|資深企業|銅|銀|金|白金|鑽石))?(?:總監|經理)$/u;
+export const isIdentityLabel=text=>identityLabels.has(labelKey(text))||rankLabel.test(labelKey(text));
+export const isInterfaceLabel=text=>interfaceLabels.has(labelKey(text))||isIdentityLabel(text);
 export function isPlausibleName(text) {
   const value=String(text).trim();
+  const embeddedLabel=[...interfaceLabels].some(label=>label.length>=4&&labelKey(value).includes(label));
   return value.length<=40&&/^[\p{L}\p{M}·・\p{Zs}]{2,40}$/u.test(value)&&
     (value.match(/\p{L}/gu)||[]).length>=2&&
-    !/姓名|名稱|點數|資料|顧客|會員|電話|手機|聯絡|性別|購物|訂購|訂貨|消費|日期|總計|合計|帳戶|資訊|任務|美樂家|選單|首頁|返回/u.test(value);
+    !embeddedLabel&&!isInterfaceLabel(value)&&!value.split(/\s+/u).some(isInterfaceLabel);
 }
 export function ocrLines(data) {
   const lines=data.blocks?.flatMap(b=>b.paragraphs?.flatMap(p=>p.lines||[])||[])||[];
@@ -14,7 +24,7 @@ export function ocrLines(data) {
 }
 export function readNameRegion(data) {
   const lines=ocrLines(data);
-  const values=lines.map(line=>({...line,text:line.text.replace(/^(?:姓\s*名|名\s*稱)\s*[:：]?\s*/u,'')}));
+  const values=lines.map(line=>({...line,text:line.text.replace(/^(?:姓\s*名|名\s*稱)\s*[:：]?\s*/u,'')})).filter(line=>!isInterfaceLabel(line.text));
   // A crop is one profile's complete name, including a second name. No surname
   // lists, character replacement, whitespace collapsing or partial-name picks.
   if(!values.length||values.length>2||values.some(line=>!isPlausibleName(line.text)))return {name:'',nameConfidence:0,ambiguousName:values.length>0};
@@ -23,6 +33,25 @@ export function readNameRegion(data) {
     if(b.y0-a.y1>unit*.8||Math.abs((a.x0+a.x1-b.x0-b.x1)/2)>Math.max(a.x1-a.x0,b.x1-b.x0)*.6)return {name:'',nameConfidence:0,ambiguousName:true};
   }
   return {name:values.map(line=>line.text).join(' '),nameConfidence:Math.min(...values.map(line=>line.confidence)),ambiguousName:false};
+}
+export function resolveNameReadings(readings,baseline={}) {
+  const compact=value=>String(value??'').replace(/\s/g,'');
+  const groups=new Map();
+  for(const reading of readings){if(!isPlausibleName(reading.name)||reading.nameConfidence<70||reading.ambiguousName)continue;
+    const k=compact(reading.name),group=groups.get(k)||[];group.push(reading);groups.set(k,group);}
+  const strong=[...groups].filter(([,g])=>g.some(r=>r.nameConfidence>=85));
+  if(strong.length>1)return {name:'',nameConfidence:0,ambiguousName:true};
+  const candidates=[...groups].filter(([k,g])=>{
+    const matches=isPlausibleName(baseline.name)&&compact(baseline.name)===k&&baseline.nameConfidence>=85&&!baseline.ambiguousName;
+    return (g.length>=2&&g.some(r=>r.nameConfidence>=85))||matches;
+  });
+  if(candidates.length!==1||strong.some(([k])=>k!==candidates[0]?.[0]))return {name:'',nameConfidence:0,ambiguousName:groups.size>0};
+  const [k,group]=candidates[0];
+  // Select an actual crop reading. Never synthesize text or collapse spaces;
+  // prefer a reading that retained the separation of a dual name.
+  const chosen=group.find(r=>/\p{Zs}/u.test(r.name))||group[0];
+  const matches=compact(baseline.name)===k&&!baseline.ambiguousName;
+  return {name:chosen.name,nameConfidence:Math.max(...group.map(r=>r.nameConfidence),matches?baseline.nameConfidence||0:0),ambiguousName:false};
 }
 export function readNumberRegion(data) {
   const lines=ocrLines(data);
@@ -54,6 +83,7 @@ export function validateFields(name,points) {
   if (/[\r\n\x00-\x1f<>]/.test(String(name??''))) return {error:'請填入單行姓名，不包含特殊控制字元。'};
   const clean=String(name??'').trim();
   if (!clean||clean.length>40||/[\r\n\x00-\x1f<>]/.test(clean)) return {error:'請填入正確姓名（最多 40 字）。'};
+  if(isInterfaceLabel(clean))return {error:'這是身分或介面標籤，請核對下方的完整姓名。'};
   const normalized=normalizePoints(points);
   if (normalized===null) return {error:'請填入有效的本月點數，例如 35、35.5 或 0。'};
   return {name:clean,points:normalized};
@@ -79,7 +109,7 @@ export function suggestFields(data,{width=0,height=0,profile=false}={}) {
     }
     return weight?total/weight:line.confidence;
   };
-  const add=(map,value,line)=>{if(value)map.set(value,Math.max(map.get(value)||0,valueConfidence(line,value)));};
+  const add=(map,value,line)=>{if(map===names&&!isPlausibleName(value))return;if(value)map.set(value,Math.max(map.get(value)||0,valueConfidence(line,value)));};
   const validName=isPlausibleName;
   const numeric=text=>normalizePoints(text.replace(/^(?:[:：])/,'').replace(/點$/,''));
   function nearby(label,index,predicate) {
@@ -152,6 +182,8 @@ export function suggestFields(data,{width=0,height=0,profile=false}={}) {
 // Two real OCR passes at different sizes: retain agreement and each field's
 // measured confidence. Disagreement/ambiguity always requires confirmation.
 export function combineReadings(first,second) {
+  if(first.name&&!isPlausibleName(first.name))first={...first,name:'',nameConfidence:0};
+  if(second.name&&!isPlausibleName(second.name))second={...second,name:'',nameConfidence:0};
   const conflictName=Boolean(first.name&&second.name&&first.name!==second.name);
   const conflictPoints=Boolean(first.points&&second.points&&first.points!==second.points);
   const ambiguousName=first.ambiguousName||second.ambiguousName||conflictName;
@@ -167,6 +199,8 @@ export function combineReadings(first,second) {
 
 export function retainFields(previous,incoming) {
   const result={...previous};
+  if(result.name&&!isPlausibleName(result.name)){result.name='';result.nameConfidence=0;}
+  if(incoming.name&&!isPlausibleName(incoming.name))incoming={...incoming,name:'',nameConfidence:0};
   for(const field of ['name','points']) {
     const title=field[0].toUpperCase()+field.slice(1),score=`${field}Confidence`,ambiguous=`ambiguous${title}`;
     if(incoming[ambiguous])result[ambiguous]=true;

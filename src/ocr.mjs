@@ -1,4 +1,5 @@
 let workerPromise;let workerInstance;let retireOnReady=false;
+let engineLanguage='chi_tra';
 let reportProgress=()=>{};let cancelActive;
 const abortError=()=>new DOMException('辨識已暫停','AbortError');
 function getWorker() {
@@ -12,13 +13,20 @@ function getWorker() {
       logger:message=>reportProgress({status:message.status,progress:message.progress||0}),
     }).then(worker=>{
       if(retireOnReady){worker.terminate();if(workerPromise===pending)workerPromise=undefined;throw abortError();}
-      workerInstance=worker;return worker;
+      workerInstance=worker;engineLanguage='chi_tra';return worker;
     }).catch(error=>{if(workerPromise===pending){workerPromise=undefined;workerInstance=undefined;}throw error;});
     workerPromise=pending;
   }
   return workerPromise;
 }
-export async function recognizeImage(canvas,onProgress=()=>{}) {
+export function parametersForMode(mode='layout') {
+  const numeric=['number','number-word','single-number'].includes(mode);
+  return {tessedit_pageseg_mode:mode==='single-number'?'10':['number-word','digits-word'].includes(mode)?'8':['number','digits-text','name-line'].includes(mode)?'7':mode==='name'?'6':'11',
+    tessedit_char_whitelist:numeric?'0123456789.,':'',
+    classify_bln_numeric_mode:numeric?'1':'0',
+    preserve_interword_spaces:'1',user_defined_dpi:mode==='layout'?'150':'300'};
+}
+export async function recognizeImage(canvas,onProgress=()=>{},{mode='layout',language=['number','number-word','single-number','digits-text','digits-word'].includes(mode)?'eng':'chi_tra'}={}) {
   reportProgress=onProgress;
   let cancelled=false;let rejectCancellation;let timer;
   const cancellation=new Promise((resolve,reject)=>{rejectCancellation=reject;});
@@ -26,7 +34,12 @@ export async function recognizeImage(canvas,onProgress=()=>{}) {
   cancelActive=cancel;
   const work=(async()=>{
     const worker=await getWorker();if(cancelled)throw abortError();
-    await worker.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1',user_defined_dpi:'150'});
+    // One worker at a time: switching trained data avoids keeping two WASM
+    // engines in iPhone memory. Names use chi_tra; numbers use eng separately.
+    if(engineLanguage!==language){await worker.reinitialize([language],1);if(cancelled)throw abortError();engineLanguage=language;}
+    // Reset whitelist and numeric mode every call: one image's number OCR must
+    // never prevent Chinese names from being recognized on the next image.
+    await worker.setParameters(parametersForMode(mode));
     if(cancelled)throw abortError();
     return (await worker.recognize(canvas,{}, {text:true,blocks:true})).data;
   })();

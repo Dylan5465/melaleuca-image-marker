@@ -7,15 +7,15 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' blob: data:; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="在手機本機辨識截圖的姓名與本月點數，確認後加上大紅字，逐張儲存或分享。圖片不上傳。">
-  <title>美樂家圖片紅字標記工具 V1.0</title>
-  <link rel="stylesheet" href="./style.css?v=1.0.1">
+  <title>美樂家圖片紅字標記工具 V1.0.2</title>
+  <link rel="stylesheet" href="./style.css?v=1.0.2">
   <script defer src="./vendor/tesseract/tesseract.min.js"></script>
-  <script type="module" src="./src/app.mjs?v=1.0.1"></script>
+  <script type="module" src="./src/app.mjs?v=1.0.2"></script>
 </head>
 <body>
   <main>
     <header>
-      <p class="eyebrow">圖片留在手機裡 · V1.0.1</p>
+      <p class="eyebrow">圖片留在手機裡 · V1.0.2</p>
       <h1>姓名、點數<br>一眼就看到。</h1>
       <p class="intro">一次選多張，清楚辨識後自動加上大紅字。</p>
     </header>
@@ -29,10 +29,10 @@
     <p id="global-status" class="global-status" role="status" aria-live="polite">選圖後自動辨識整批並產圖。只有不明確的欄位需要確認。</p>
     <section id="cards" aria-label="圖片與辨識結果"></section>
     <section id="empty-state" class="empty-state">
-      <div class="sample-mark" aria-hidden="true"><span>姓名：王小美</span><span>本月點數：35點</span></div>
-      <p>成品會保留整張原圖，<br>加上置中的鮮紅粗體文字。</p>
+      <div class="sample-mark" aria-hidden="true"><span>38點</span><span>王小明 陳小美</span></div>
+      <p>成品會保留整張原圖，<br>加上置中的點數與完整姓名。</p>
     </section>
-    <footer>僅處理姓名與本月點數，不讀取購買日期。<br>重新整理或關閉頁面即清除本次圖片與辨識結果。</footer>
+    <footer>僅處理完整姓名與本月訂貨點數，不讀取購買日期。<br>重新整理或關閉頁面即清除本次圖片與辨識結果。</footer>
   </main>
   <template id="card-template">
     <article class="image-card">
@@ -41,8 +41,8 @@
       <p class="card-status" role="status" aria-live="polite">等待辨識</p>
       <progress max="1" value="0" aria-label="辨識進度"></progress>
       <div class="fields">
-        <label>姓名<input class="name-input" type="text" maxlength="40" autocomplete="off" placeholder="確認或輸入姓名" required></label>
-        <label>本月點數<div class="points-field"><input class="points-input" type="text" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="例如 35.5" required><span>點</span></div></label>
+        <label>姓名<input class="name-input" type="text" maxlength="40" autocomplete="off" placeholder="確認完整姓名（含雙人姓名）" required></label>
+        <label>本月訂貨點數<div class="points-field"><input class="points-input" type="text" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="例如 35.5" required><span>點</span></div></label>
       </div>
       <p class="confirm-hint">辨識明確時自動產圖；有疑義才留白。成品仍請核對姓名、點數及月份。</p>
       <details class="raw-details"><summary>檢視 OCR 原始文字</summary><pre class="raw-text">尚未辨識</pre></details>

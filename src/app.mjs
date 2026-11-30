@@ -1,7 +1,8 @@
-import {recognizeImage,cancelOCR,stopOCR} from './ocr.mjs?v=1.0.1';
-import {suggestFields,combineReadings,validateFields} from './recognition.mjs?v=1.0.1';
-import {renderMarkedImage} from './render.mjs';
-import {supportsFileShare,shareImageFile} from './share.mjs';
+import {cancelOCR,stopOCR} from './ocr.mjs?v=1.0.2';
+import {recognizeProfile} from './profile-ocr.mjs?v=1.0.2';
+import {retainFields,validateFields} from './recognition.mjs?v=1.0.2';
+import {renderMarkedImage} from './render.mjs?v=1.0.2';
+import {supportsFileShare,shareImageFile} from './share.mjs?v=1.0.2';
 
 const picker=document.querySelector('#image-input');const cards=document.querySelector('#cards');
 const status=document.querySelector('#global-status');const makeAll=document.querySelector('#make-all');
@@ -35,13 +36,13 @@ makeAll.addEventListener('click',()=>{
 function addImage(file) {
   if(!file.type.startsWith('image/')){status.textContent='請選擇圖片檔案。';return;}
   const id=nextId++;const element=document.querySelector('#card-template').content.firstElementChild.cloneNode(true);
-  const job={id,file,element,url:URL.createObjectURL(file),removed:false,dirtyName:false,dirtyPoints:false,revision:0,boxes:[],done:false,manualConfirmed:false,queued:false};
+  const job={id,file,element,url:URL.createObjectURL(file),removed:false,dirtyName:false,dirtyPoints:false,revision:0,boxes:[],reading:{},done:false,manualConfirmed:false,queued:false};
   jobs.push(job);element.dataset.id=id;element.dataset.ocrState='pending';
   element.querySelector('h2').textContent=`圖片 ${id}`;element.querySelector('.source-thumb').src=job.url;
   const name=element.querySelector('.name-input');const points=element.querySelector('.points-input');
   name.id=`name-${id}`;points.id=`points-${id}`;
-  name.addEventListener('input',()=>{job.dirtyName=true;invalidate(job);});
-  points.addEventListener('input',()=>{job.dirtyPoints=true;invalidate(job);});
+  name.addEventListener('input',()=>{job.dirtyName=true;name.removeAttribute('aria-invalid');invalidate(job);});
+  points.addEventListener('input',()=>{job.dirtyPoints=true;points.removeAttribute('aria-invalid');invalidate(job);});
   element.querySelector('.remove').addEventListener('click',()=>{
     job.removed=true;if(currentOCR===job)cancelOCR();
     element.remove();URL.revokeObjectURL(job.url);if(job.resultURL)URL.revokeObjectURL(job.resultURL);
@@ -92,41 +93,34 @@ async function processOCR(job) {
   el.querySelector('.retry').hidden=true;
   status.textContent=`正在自動辨識整批：圖片 ${job.id}。辨識明確的圖片會自動製作。`;
   message.textContent='準備繁體中文辨識引擎…首次需要下載本站程式與模型。';
-  let canvas;
   try {
     const img=await loadImage(job.url);if(job.removed||job.manualConfirmed)return;
     if(renders.length){job.done=false;el.dataset.ocrState='pending';return;}
-    const scale=Math.min(2,Math.max(1,1080/img.naturalWidth),1800/img.naturalWidth,8000/img.naturalHeight,Math.sqrt(8000000/(img.naturalWidth*img.naturalHeight)));
-    canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
-    const ctx=canvas.getContext('2d');if(!ctx)throw new Error('裝置暫時無法辨識圖片。');
-    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
-    const data=await recognizeImage(canvas,progress=>{
+    const apply=reading=>{
+      if(job.removed||job.manualConfirmed)return;
+      job.reading=retainFields(job.reading,reading);
+      const name=el.querySelector('.name-input');const points=el.querySelector('.points-input');
+      const nextName=job.reading.name||name.value,nextPoints=job.reading.points||points.value;
+      if((!job.dirtyName&&name.value!==nextName)||(!job.dirtyPoints&&points.value!==nextPoints))invalidate(job);
+      if(!job.dirtyName)name.value=nextName;if(!job.dirtyPoints)points.value=nextPoints;
+      name.setAttribute('aria-invalid',String(!job.dirtyName&&(!job.reading.name||job.reading.nameConfidence<85||Boolean(job.reading.ambiguousName))));
+      points.setAttribute('aria-invalid',String(!job.dirtyPoints&&(!job.reading.points||job.reading.pointsConfidence<85||Boolean(job.reading.ambiguousPoints))));
+      if(reading.raw)el.querySelector('.raw-text').textContent=reading.raw;
+    };
+    await recognizeProfile(img,progress=>{
       if(job.removed||job.manualConfirmed)return;
       const recognizing=progress.status==='recognizing text';
-      message.textContent=recognizing?`自動辨識中 ${Math.round(progress.progress*100)}%`:'準備本機 OCR 引擎與模型…';
+      message.textContent=`${progress.stage}…${recognizing?` ${Math.round(progress.progress*100)}%`:''}`;
       bar.value=recognizing?progress.progress:0;
-    });
+    },apply,{isCancelled:()=>job.removed||job.manualConfirmed});
     if(job.removed||job.manualConfirmed)return;
-    let result=suggestFields(data,{width:canvas.width,height:canvas.height,profile:true});
-    job.boxes=(data.blocks||[]).flatMap(b=>b.paragraphs?.flatMap(p=>p.lines||[])||[]).filter(line=>line.bbox).map(line=>({x0:line.bbox.x0/scale,x1:line.bbox.x1/scale,y0:line.bbox.y0/scale,y1:line.bbox.y1/scale}));
-    if(!result.automatic&&!result.ambiguousName&&!result.ambiguousPoints) {
-      const retryScale=Math.min(2,1800/img.naturalWidth,8000/img.naturalHeight,Math.sqrt(8000000/(img.naturalWidth*img.naturalHeight)));
-      if(Math.abs(retryScale-scale)>.1) {
-        message.textContent='正在放大重讀姓名與點數…';
-        canvas.width=Math.max(1,Math.round(img.naturalWidth*retryScale));canvas.height=Math.max(1,Math.round(img.naturalHeight*retryScale));
-        ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
-        const retry=await recognizeImage(canvas,progress=>{if(!job.removed&&!job.manualConfirmed&&progress.status==='recognizing text')bar.value=progress.progress;});
-        if(job.removed||job.manualConfirmed)return;
-        result=combineReadings(result,suggestFields(retry,{width:canvas.width,height:canvas.height,profile:true}));
-      }
-    }
-    const name=el.querySelector('.name-input');const points=el.querySelector('.points-input');
-    if((!job.dirtyName&&name.value!==result.name)||(!job.dirtyPoints&&points.value!==result.points))invalidate(job);
-    if(!job.dirtyName)name.value=result.name;if(!job.dirtyPoints)points.value=result.points;
-    el.querySelector('.raw-text').textContent=result.raw||'沒有辨識到文字。';
-    message.textContent=result.automatic?'姓名與點數辨識明確，將自動產圖。':'尚有欄位不明確，請核對；不會猜測姓名或點數。';
+    const unclear=[];
+    if(!job.reading.name||job.reading.nameConfidence<85||job.reading.ambiguousName)unclear.push('姓名');
+    if(!job.reading.points||job.reading.pointsConfidence<85||job.reading.ambiguousPoints)unclear.push('本月訂貨點數');
+    const automatic=job.reading.automatic&&!job.dirtyName&&!job.dirtyPoints;
+    message.textContent=automatic?'完整姓名與本月訂貨點數辨識明確，將自動產圖。':unclear.length?`請核對${unclear.join('、')}；其他已辨識欄位會保留。`:'已保留您的修改，請製作圖片。';
     bar.value=1;el.dataset.ocrState='done';
-    if(result.automatic&&!job.dirtyName&&!job.dirtyPoints)enqueueRender(job,false,true);
+    if(automatic)enqueueRender(job,false,true);
   }catch(error) {
     if(job.removed)return;
     if(error?.name==='AbortError') {
@@ -135,11 +129,10 @@ async function processOCR(job) {
       el.dataset.ocrState=job.manualConfirmed?'manual':'pending';
     }else{
       message.textContent='本張無法完成辨識；其他圖片會繼續。可補上欄位後直接製作。';
-      el.querySelector('.raw-text').textContent='本次 OCR 未完成，沒有可確認的辨識結果。';
+      el.querySelector('.raw-text').textContent+='\n本次區域辨識未完成，已辨識的欄位保留。';
       el.dataset.ocrState='failed';await stopOCR();
     }
   }finally{
-    if(canvas){canvas.width=1;canvas.height=1;}
     currentOCR=null;
     if(!job.removed){if(job.manualConfirmed)el.dataset.ocrState='manual';el.querySelector('.retry').hidden=false;}
   }

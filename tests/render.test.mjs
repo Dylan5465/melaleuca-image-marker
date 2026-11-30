@@ -7,12 +7,11 @@ test('normal images preserve dimensions; very long images preserve full aspect r
   assert.ok(size.width*size.height<=16777216);assert.ok(size.height<=16384);
   assert.ok(Math.abs(size.width/size.height-1284/30000)<1/size.height);
 });
-test('overlay has exactly two centered lines and avoids a covered middle text region',()=>{
+test('fixed overlay is points first, complete spaced name below, with no added labels',()=>{
   const ctx={measureText:text=>({width:text.length*70})};
-  const layout=overlayLayout(ctx,1080,1500,'王小美','35.5',[{x0:0,x1:1080,y0:550,y1:780}]);
-  assert.deepEqual(layout.lines,['姓名：王小美','本月點數：35.5點']);
-  assert.ok(layout.font>50);assert.ok(layout.top>=0&&layout.bottom<=1500);
-  const overlap=(top,bottom)=>Math.max(0,Math.min(bottom,780)-Math.max(top,550));
-  const half=(layout.bottom-layout.top)/2;
-  assert.ok(overlap(layout.top,layout.bottom)<overlap(645-half,645+half));
+  const layout=overlayLayout(ctx,1080,1500,'王小明  陳小美','38');
+  assert.deepEqual(layout.lines,['38點','王小明  陳小美']);
+  assert.ok(layout.font>100);assert.ok(layout.top>=0&&layout.bottom<=1500);
+  const firstY=layout.center-layout.gap/2;assert.equal(firstY,1500*.38);
+  assert.ok(layout.center+layout.gap/2>firstY);
 });

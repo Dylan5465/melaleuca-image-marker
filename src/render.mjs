@@ -4,36 +4,29 @@ export function fitCanvasSize(width,height) {
   return {width:Math.max(1,Math.floor(width*scale)),height:Math.max(1,Math.floor(height*scale)),scaled:scale<1};
 }
 
-export function overlayLayout(ctx,width,height,name,points,boxes=[]) {
-  const lines=[`姓名：${name}`,`本月點數：${points}點`];
-  let font=Math.max(1,Math.floor(Math.min(width*.105,height*.19)));
+export function overlayLayout(ctx,width,height,name,points) {
+  const lines=[`${points}點`,name];
+  let font=Math.max(1,Math.floor(Math.min(width*.17,height*.16)));
   const fontString=size=>`900 ${size}px -apple-system, "PingFang TC", "Noto Sans TC", sans-serif`;
   ctx.font=fontString(font);
   const longest=Math.max(...lines.map(line=>ctx.measureText(line).width));
   if(longest>width*.9)font=Math.max(1,Math.floor(font*width*.9/longest));
   const gap=font*1.35;const blockHeight=font+gap;
-  const candidates=[.43,.35,.5,.56].map(fraction=>Math.max(blockHeight/2+4,Math.min(height-blockHeight/2-4,height*fraction)));
-  let center=candidates[0];let lowest=Infinity;
-  for(const y of candidates) {
-    const top=y-blockHeight/2;const bottom=y+blockHeight/2;
-    const overlap=boxes.reduce((sum,b)=>sum+Math.max(0,Math.min(bottom,b.y1)-Math.max(top,b.y0))*Math.max(0,Math.min(width*.95,b.x1)-Math.max(width*.05,b.x0)),0);
-    // Prefer the upper middle when two regions contain equally little OCR text.
-    const score=overlap+Math.abs(y-height*.43)*width*.015;
-    if(score<lowest){lowest=score;center=y;}
-  }
-  return {lines,font,fontString:fontString(font),gap,center,top:center-blockHeight/2,bottom:center+blockHeight/2};
+  // Fixed format: points at the upper middle, complete name immediately below.
+  const firstY=Math.max(font/2+4,Math.min(height*.38,height-font/2-gap-4));
+  const center=firstY+gap/2;
+  return {lines,font,fontString:fontString(font),gap,center,top:firstY-font/2,bottom:firstY+gap+font/2};
 }
 
-export async function renderMarkedImage(img,{name,points,boxes=[]}) {
+export async function renderMarkedImage(img,{name,points}) {
   const size=fitCanvasSize(img.naturalWidth,img.naturalHeight);
   const canvas=document.createElement('canvas');canvas.width=size.width;canvas.height=size.height;
   try {
     const ctx=canvas.getContext('2d');if(!ctx)throw new Error('裝置記憶體不足，請一次處理較少圖片。');
     ctx.drawImage(img,0,0,size.width,size.height);
-    const scaledBoxes=boxes.map(b=>({x0:b.x0*size.width/img.naturalWidth,x1:b.x1*size.width/img.naturalWidth,y0:b.y0*size.height/img.naturalHeight,y1:b.y1*size.height/img.naturalHeight}));
-    const layout=overlayLayout(ctx,size.width,size.height,name,points,scaledBoxes);
+    const layout=overlayLayout(ctx,size.width,size.height,name,points);
     ctx.font=layout.fontString;ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle='#ff0000';ctx.strokeStyle='rgba(255,255,255,0.96)';
+    ctx.fillStyle='#FF0000';ctx.strokeStyle='rgba(255,255,255,0.96)';
     ctx.lineWidth=Math.max(1,layout.font*.07);ctx.lineJoin='round';
     layout.lines.forEach((line,i)=>{
       const y=layout.center+(i-.5)*layout.gap;

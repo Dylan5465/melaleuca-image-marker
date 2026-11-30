@@ -1,5 +1,46 @@
 // Conservative candidates. Clear single-member matches can render automatically;
 // ambiguous or unreadable fields stay empty for confirmation.
+export const monthlyLabel=/(?:本月份|當月份|本月|當月)(?:購買|購物|訂貨|訂購|訂單|消費|個人)?(?:總)?(?:點數|點)/u;
+export function isPlausibleName(text) {
+  const value=String(text).trim();
+  return value.length<=40&&/^[\p{L}\p{M}·・\p{Zs}]{2,40}$/u.test(value)&&
+    (value.match(/\p{L}/gu)||[]).length>=2&&
+    !/姓名|名稱|點數|資料|顧客|會員|電話|手機|聯絡|性別|購物|訂購|訂貨|消費|日期|總計|合計|帳戶|資訊|任務|美樂家|選單|首頁|返回/u.test(value);
+}
+export function ocrLines(data) {
+  const lines=data.blocks?.flatMap(b=>b.paragraphs?.flatMap(p=>p.lines||[])||[])||[];
+  return (lines.length?lines:String(data.text??'').split(/\r?\n/).map(text=>({text,confidence:data.confidence??0})))
+    .map(line=>({...line,text:String(line.text).trim(),confidence:line.confidence??data.confidence??0})).filter(line=>line.text);
+}
+export function readNameRegion(data) {
+  const lines=ocrLines(data);
+  const values=lines.map(line=>({...line,text:line.text.replace(/^(?:姓\s*名|名\s*稱)\s*[:：]?\s*/u,'')}));
+  // A crop is one profile's complete name, including a second name. No surname
+  // lists, character replacement, whitespace collapsing or partial-name picks.
+  if(!values.length||values.length>2||values.some(line=>!isPlausibleName(line.text)))return {name:'',nameConfidence:0,ambiguousName:values.length>0};
+  if(values.length===2&&values.every(line=>line.bbox)) {
+    const [a,b]=values.map(line=>line.bbox);const unit=Math.max(a.y1-a.y0,b.y1-b.y0);
+    if(b.y0-a.y1>unit*.8||Math.abs((a.x0+a.x1-b.x0-b.x1)/2)>Math.max(a.x1-a.x0,b.x1-b.x0)*.6)return {name:'',nameConfidence:0,ambiguousName:true};
+  }
+  return {name:values.map(line=>line.text).join(' '),nameConfidence:Math.min(...values.map(line=>line.confidence)),ambiguousName:false};
+}
+export function readNumberRegion(data) {
+  const lines=ocrLines(data);
+  if(lines.length!==1)return {points:'',pointsConfidence:0,ambiguousPoints:lines.length>1};
+  if(/\d[\p{Zs}\t]+\d/u.test(lines[0].text))return {points:'',pointsConfidence:0,ambiguousPoints:true};
+  const points=normalizePoints(lines[0].text);
+  return {points:points??'',pointsConfidence:points===null?0:lines[0].confidence,ambiguousPoints:points===null};
+}
+export function resolveNumberReadings(readings,unrestrictedText='') {
+  const noise=String(unrestrictedText).replace(/點數|點/gu,'');
+  const forbidden=/\p{Script=Han}|[a-z]{2,}|[$＄¥￥€£/%\-]|\d[\p{Zs}\t]+\d|\d\s*\n\s*\d/iu.test(noise);
+  if(forbidden)return {points:'',pointsConfidence:0,ambiguousPoints:true};
+  const groups=new Map();
+  for(const reading of readings){if(reading.points&&reading.pointsConfidence>=70){const group=groups.get(reading.points)||[];group.push(reading.pointsConfidence);groups.set(reading.points,group);}}
+  if(groups.size!==1)return {points:'',pointsConfidence:0,ambiguousPoints:groups.size>1};
+  const [[points,scores]]=groups;
+  return {points,pointsConfidence:Math.max(...scores),ambiguousPoints:scores.length<2||Math.max(...scores)<85};
+}
 export function normalizePoints(value) {
   let text=String(value??'').normalize('NFKC').replace(/\s/g,'').replace(/(?:點數|點)$/u,'');
   if (!/^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?$/.test(text)) return null;
@@ -11,7 +52,7 @@ export function normalizePoints(value) {
 
 export function validateFields(name,points) {
   if (/[\r\n\x00-\x1f<>]/.test(String(name??''))) return {error:'請填入單行姓名，不包含特殊控制字元。'};
-  const clean=String(name??'').trim().replace(/\s+/g,' ');
+  const clean=String(name??'').trim();
   if (!clean||clean.length>40||/[\r\n\x00-\x1f<>]/.test(clean)) return {error:'請填入正確姓名（最多 40 字）。'};
   const normalized=normalizePoints(points);
   if (normalized===null) return {error:'請填入有效的本月點數，例如 35、35.5 或 0。'};
@@ -22,7 +63,7 @@ export function suggestFields(data,{width=0,height=0,profile=false}={}) {
   const raw=String(data.text??'');
   const lines=data.blocks?.flatMap(b=>b.paragraphs?.flatMap(p=>p.lines||[])||[])||[];
   const source=(lines.length?lines:raw.split(/\r?\n/).map(text=>({text,confidence:data.confidence??0})))
-    .map(line=>({...line,text:String(line.text).normalize('NFKC').replace(/\s/g,'').replaceAll('：',':'),confidence:line.confidence??data.confidence??0})).filter(line=>line.text);
+    .map(line=>({...line,text:String(line.text).trim(),key:String(line.text).normalize('NFKC').replace(/\s/g,'').replaceAll('：',':'),confidence:line.confidence??data.confidence??0})).filter(line=>line.text);
   const names=new Map();const monthly=new Map();const generic=new Map();
   // Punctuation/label confidence must not dilute a clearly recognized value.
   // Use only OCR words overlapping that value; never increase missing scores.
@@ -30,7 +71,7 @@ export function suggestFields(data,{width=0,height=0,profile=false}={}) {
     if(!line.words?.length)return line.confidence;
     const compact=text=>String(text).normalize('NFKC').replace(/\s/g,'').replaceAll('：',':');
     const joined=line.words.map(word=>compact(word.text)).join('');
-    const start=joined.indexOf(value);if(start<0)return line.confidence;
+    const start=joined.indexOf(compact(value));value=compact(value);if(start<0)return line.confidence;
     let offset=0,total=0,weight=0;
     for(const word of line.words){const length=compact(word.text).length;
       const overlap=Math.max(0,Math.min(offset+length,start+value.length)-Math.max(offset,start));
@@ -39,7 +80,7 @@ export function suggestFields(data,{width=0,height=0,profile=false}={}) {
     return weight?total/weight:line.confidence;
   };
   const add=(map,value,line)=>{if(value)map.set(value,Math.max(map.get(value)||0,valueConfidence(line,value)));};
-  const validName=text=>/^[\p{Script=Han}·]{2,8}$/u.test(text)&&!/姓名|名稱|點數|資料|顧客|會員|電話|手機|聯絡|性別|購物|訂購|消費|日期|總計|合計/u.test(text);
+  const validName=isPlausibleName;
   const numeric=text=>normalizePoints(text.replace(/^(?:[:：])/,'').replace(/點$/,''));
   function nearby(label,index,predicate) {
     const b=label.bbox;
@@ -62,35 +103,33 @@ export function suggestFields(data,{width=0,height=0,profile=false}={}) {
   }
   for(let i=0;i<source.length;i++) {
     const line=source[i];if(line.confidence<70)continue;
-    const name=line.text.match(/^(?:會員|顧客|客戶)?(?:姓名|名稱):?([\p{Script=Han}·]{2,8})$/u);
-    if(name&&validName(name[1]))add(names,name[1],line);
-    if(/^(?:會員|顧客|客戶)?姓名:?$/.test(line.text))for(const n of nearby(line,i,validName))add(names,n.text,{confidence:Math.min(line.confidence,n.confidence)});
-    if(profile&&/^姓名:?(?:本月)?點數:?$/.test(line.text)) {
+    const name=line.text.match(/^(?:(?:會員|顧客|客戶)\s*)?(?:姓\s*名|名\s*稱)\s*[:：]?\s*(.+)$/u);
+    if(name&&validName(name[1].trim()))add(names,name[1].trim(),line);
+    if(/^(?:會員|顧客|客戶)?姓名:?$/.test(line.key))for(const n of nearby(line,i,validName))add(names,n.text,{confidence:Math.min(line.confidence,n.confidence)});
+    if(profile&&/^姓名:?(?:本月)?點數:?$/.test(line.key)) {
       for(const n of source.slice(i+1,i+4)) {
         if(n.confidence<80)continue;
-        const pair=n.text.match(/^([\p{Script=Han}·]{2,8}):?([\d,]+(?:\.\d{1,2})?)(?:點)?$/u);
-        if(pair){add(names,pair[1],n);add(generic,normalizePoints(pair[2]),n);}
+        const pair=n.text.match(/^([\p{L}\p{M}·・\s]{2,40}?)[:：]?\s*([\d,]+(?:\.\d{1,2})?)(?:點)?$/u);
+        if(pair){add(names,pair[1].trim(),n);add(generic,normalizePoints(pair[2]),n);}
       }
       for(const n of nearby(line,i,validName))add(names,n.text,n);
       for(const n of nearby(line,i,text=>numeric(text)!==null))add(generic,numeric(n.text),n);
     }
-    const monthlyLabel=/(?:本月|當月|本月份|當月份)(?:購買|購物|訂購|訂單|消費|個人)?(?:總)?(?:點數|點)/u;
-    const label=line.text.match(monthlyLabel);
-    const genericLabel=line.text.match(/^(?:點數|點)(?=:|\d|$)/u);
+    const label=line.key.match(monthlyLabel);
+    const genericLabel=line.key.match(/^(?:點數|點)(?=:|\d|$)/u);
     if(!label&&!genericLabel)continue;
     const matched=label||genericLabel;
-    const tail=line.text.slice(matched.index+matched[0].length).replace(/^:/,'');
+    const tail=line.key.slice(matched.index+matched[0].length).replace(/^:/,'');
     const set=label?monthly:generic;
     const value=numeric(tail);
     if(value!==null)add(set,value,line);
     else if(!tail)for(const n of nearby(line,i,text=>numeric(text)!==null))add(set,numeric(n.text),{confidence:Math.min(line.confidence,n.confidence)});
   }
   if(profile&&!names.size&&height) {
-    const surnames='王李張劉陳楊黃趙吳周徐孫馬朱胡郭何林高羅鄭梁謝宋唐許韓馮鄧曹彭曾蕭田董袁潘于蔣蔡余杜葉程蘇魏呂丁任沈姚盧姜崔鍾譚陸汪范金石廖賈夏韋傅方白鄒孟熊秦邱江尹薛閻段雷侯龍史陶黎賀顧毛郝龔邵萬錢嚴賴覃洪武莫孔向湯莊游涂簡紀連翁施詹柯戴';
     const heights=source.filter(line=>line.bbox).map(line=>line.bbox.y1-line.bbox.y0).sort((a,b)=>a-b);
     const median=heights[Math.floor(heights.length/2)]||0;
     const candidates=source.filter(line=>line.confidence>=88&&line.bbox&&line.bbox.y0<height*.4&&
-      /^[\p{Script=Han}]{2,4}$/u.test(line.text)&&surnames.includes(line.text[0])&&
+      validName(line.text)&&
       line.bbox.y1-line.bbox.y0>=median*1.15);
     // A second plausible prominent name makes this a multi-person image.
     if(candidates.length===1)add(names,candidates[0].text,candidates[0]);
@@ -124,4 +163,19 @@ export function combineReadings(first,second) {
   const automatic=Boolean(name&&points&&!ambiguousName&&!ambiguousPoints&&nameConfidence>=85&&pointsConfidence>=85);
   return {name,points,nameConfidence,pointsConfidence,automatic,needsReview:!automatic,ambiguousName,ambiguousPoints,
     raw:`${first.raw}\n── 放大重讀 ──\n${second.raw}`};
+}
+
+export function retainFields(previous,incoming) {
+  const result={...previous};
+  for(const field of ['name','points']) {
+    const title=field[0].toUpperCase()+field.slice(1),score=`${field}Confidence`,ambiguous=`ambiguous${title}`;
+    if(incoming[ambiguous])result[ambiguous]=true;
+    if(!incoming[field])continue;
+    if(result[field]&&result[field]!==incoming[field]&&(result[score]||0)>=85){result[ambiguous]=true;continue;}
+    if(!result[field]||(incoming[score]||0)>=(result[score]||0)){
+      result[field]=incoming[field];result[score]=incoming[score]||0;result[ambiguous]=Boolean(incoming[ambiguous]);
+    }
+  }
+  result.automatic=Boolean(result.name&&result.points&&result.nameConfidence>=85&&result.pointsConfidence>=85&&!result.ambiguousName&&!result.ambiguousPoints);
+  return result;
 }

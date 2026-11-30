@@ -1,0 +1,9 @@
+GENERATED case 0 750x1334: {"name":"王小明","points":"0","produced":true}
+GENERATED case 1 1170x2532: {"name":"王小明 陳小美","points":"35","produced":true}
+GENERATED case 2 1290x2796: {"name":"王小明","points":"35.5","produced":true}
+GENERATED case 3 1242x2688: {"name":"王小明 陳小美","points":"38","produced":true}
+GENERATED case 4 1080x1920: {"name":"王小明","points":"100","produced":true}
+GENERATED case 5 1170x2532: {"name":"王小明 陳小美","points":"","produced":false}
+GENERATED case 6 1290x2796: {"name":"","points":"38","produced":false}
+PASS chromium: generated single/dual names, 0/35/35.5/38/100, five sizes, independent partial fields, auto PNG, preserved dimensions, 2–4x/grayscale/contrast and GET-only traffic.
+Real original screenshots: NOT_AVAILABLE. iPhone/LINE acceptance: PENDING.

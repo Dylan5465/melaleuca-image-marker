@@ -1,0 +1,122 @@
+import {ocrLines,monthlyLabel,normalizePoints,isPlausibleName} from './recognition.mjs?v=1.0.2';
+const key=text=>String(text).normalize('NFKC').replace(/\s/g,'').replaceAll('：',':');
+const union=boxes=>({x0:Math.min(...boxes.map(b=>b.x0)),y0:Math.min(...boxes.map(b=>b.y0)),x1:Math.max(...boxes.map(b=>b.x1)),y1:Math.max(...boxes.map(b=>b.y1))});
+export function boundRect(box,width,height,pad=0) {
+  const x0=Math.max(0,Math.floor(box.x0-pad)),y0=Math.max(0,Math.floor(box.y0-pad));
+  const x1=Math.min(width,Math.ceil(box.x1+pad)),y1=Math.min(height,Math.ceil(box.y1+pad));
+  return x1>x0&&y1>y0?{x0,y0,x1,y1}:null;
+}
+function spanBox(line,pattern) {
+  const words=(line.words||[]).filter(word=>word.bbox);
+  const text=words.length?words.map(word=>key(word.text)).join(''):key(line.text);
+  const match=text.match(pattern);if(!match||!line.bbox)return null;
+  if(!words.length)return line.bbox;
+  let offset=0;const covered=[];
+  for(const word of words){const end=offset+key(word.text).length;if(end>match.index&&offset<match.index+match[0].length)covered.push(word.bbox);offset=end;}
+  return covered.length?union(covered):line.bbox;
+}
+export function findAnchors(data,width,height) {
+  const lines=ocrLines(data).filter(line=>line.bbox);
+  const monthly=[];const accounts=[];const names=[];
+  for(let i=0;i<lines.length;i++) {
+    const line=lines[i];if(line.confidence<50)continue;
+    const pointBox=spanBox(line,monthlyLabel);if(pointBox)monthly.push(pointBox);
+    const account=spanBox(line,/帳戶資訊/u);if(account)accounts.push(account);
+    if(/^(?:會員|顧客|客戶)?姓名:?/.test(key(line.text)))names.push(line.bbox);
+    // Labels may wrap on narrow iPhones. Join only vertically adjacent pieces
+    // in the same column, never arbitrary text elsewhere in the screenshot.
+    if(!pointBox&&i+1<lines.length){const next=lines[i+1];const a=line.bbox,b=next.bbox;
+      if(b.y0>=a.y0&&b.y0-a.y1<Math.max(a.y1-a.y0,b.y1-b.y0)*1.5&&
+        Math.max(a.x0,b.x0)<Math.min(a.x1,b.x1)&&monthlyLabel.test(key(line.text)+key(next.text)))monthly.push(union([a,b]));
+    }
+  }
+  const unique=boxes=>boxes.filter((b,i)=>!boxes.slice(0,i).some(a=>Math.abs(a.x0-b.x0)+Math.abs(a.y0-b.y0)<4));
+  return {lines,monthly:unique(monthly),account:accounts.length===1?accounts[0]:null,names:unique(names),width,height};
+}
+export function accountPointsSearch(anchors) {
+  const {account,width,height}=anchors;if(!account)return null;
+  return boundRect({x0:width*.4,y0:account.y0-width*.10,x1:width*.98,y1:account.y1+width*.38},width,height);
+}
+export function numberBelowLabel(label,lines,width,height) {
+  const lh=Math.max(8,label.y1-label.y0),center=(label.x0+label.x1)/2;
+  const below=lines.filter(line=>line.bbox&&normalizePoints(line.text)!==null&&
+    line.bbox.y0>=label.y1-lh*.15&&line.bbox.y0<label.y1+Math.max(lh*4,width*.18)&&
+    Math.abs((line.bbox.x0+line.bbox.x1)/2-center)<Math.max((label.x1-label.x0)*.6,width*.075));
+  if(below.length>1)return {rect:null,ambiguous:true};
+  if(below.length===1)return {rect:boundRect(below[0].bbox,width,height,Math.max(5,lh*.3)),ambiguous:false};
+  return {rect:boundRect({x0:Math.max(width*.4,label.x0-width*.025),x1:Math.min(width*.99,label.x1+width*.025),
+    y0:label.y1+lh*.10,y1:label.y1+Math.max(lh*3.2,width*.13)},width,height),ambiguous:false};
+}
+
+// Detect a circular profile image against a uniform surround. This is a local
+// pixel heuristic, not facial recognition. Uncertain circles are not accepted.
+export function detectAvatar({data,width,height},accountTop=height*.65) {
+  const minR=Math.max(10,Math.round(width*.04)),maxR=Math.round(width*.125);
+  const yLimit=Math.min(height,accountTop,width*1.55);const step=Math.max(4,Math.round(width/110));
+  const samples=32;const angles=Array.from({length:samples},(_,i)=>[Math.cos(i*Math.PI*2/samples),Math.sin(i*Math.PI*2/samples)]);
+  const color=(x,y)=>{const i=(Math.round(y)*width+Math.round(x))*4;return [data[i],data[i+1],data[i+2]];};
+  const candidates=[];
+  for(let r=minR;r<=maxR;r+=step)for(let y=Math.ceil(r*1.12)+step;y+r*1.12<yLimit;y+=step)for(let x=Math.ceil(r*1.12)+step;x+r*1.12<width;x+=step) {
+    let total=0,contrastCount=0;const outside=[];
+    for(const [dx,dy] of angles){const a=color(x+dx*r*.88,y+dy*r*.88),b=color(x+dx*r*1.12,y+dy*r*1.12);
+      const delta=a.reduce((sum,v,i)=>sum+Math.abs(v-b[i]),0)/3;total+=delta;if(delta>22)contrastCount++;outside.push((b[0]+b[1]+b[2])/3);}
+    if(contrastCount<samples*.72)continue;
+    const mean=outside.reduce((a,b)=>a+b,0)/samples;
+    const variance=outside.reduce((sum,v)=>sum+(v-mean)**2,0)/samples;
+    const score=total/samples-Math.sqrt(variance)*1.8;
+    if(score>30)candidates.push({x,y,r,score});
+  }
+  candidates.sort((a,b)=>b.score-a.score);
+  if(!candidates.length)return null;
+  const best=candidates[0];
+  const rival=candidates.find(c=>Math.hypot(c.x-best.x,c.y-best.y)>best.r*1.5);
+  if(rival&&rival.score>best.score*.85)return null;
+  return {x0:best.x-best.r,y0:best.y-best.r,x1:best.x+best.r,y1:best.y+best.r};
+}
+export function nameUnderAvatar(avatar,width,height,account) {
+  if(!avatar)return null;
+  return boundRect({x0:width*.02,x1:width*.98,
+    y0:avatar.y1+width*.008,y1:Math.min(account?.y0??height,avatar.y1+width*.20)},width,height);
+}
+export function prominentNameRegion(anchors) {
+  const {lines,width,height,account}=anchors;if(!account)return null;
+  const heights=lines.map(line=>line.bbox.y1-line.bbox.y0).sort((a,b)=>a-b),median=heights[Math.floor(heights.length/2)]||0;
+  const candidates=lines.filter(line=>isPlausibleName(line.text)&&line.confidence>=70&&
+    line.bbox.y0>account.y0-width*.8&&line.bbox.y1<account.y0&&line.bbox.y1<height*.55&&line.bbox.y1-line.bbox.y0>=median*1.15);
+  if(!candidates.length||candidates.length>2)return null;
+  const b=union(candidates.map(line=>line.bbox));const h=Math.max(...candidates.map(line=>line.bbox.y1-line.bbox.y0));
+  if(b.y1-b.y0>h*2.5)return null;
+  return boundRect({x0:width*.02,x1:width*.98,y0:b.y0-h*.35,y1:Math.min(account.y0,b.y1+h*.7)},width,height);
+}
+export function cropImage(img,rect,{scale=3,grayscale=false}={}) {
+  const w=rect.x1-rect.x0,h=rect.y1-rect.y0;
+  const factor=Math.min(scale,4,8192/w,8192/h,Math.sqrt(6000000/(w*h)));
+  if(factor<2)throw new Error('辨識區域過大，請人工核對這個欄位。');
+  const padding=24;let canvas=document.createElement('canvas');
+  canvas.width=Math.ceil(w*factor)+padding*2;canvas.height=Math.ceil(h*factor)+padding*2;
+  const ctx=canvas.getContext('2d',{willReadFrequently:grayscale});if(!ctx)throw new Error('無法建立區域辨識圖片。');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(img,rect.x0,rect.y0,w,h,padding,padding,w*factor,h*factor);
+  const offset={x0:rect.x0-padding/factor,y0:rect.y0-padding/factor};
+  if(grayscale){const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+    let left=canvas.width,top=canvas.height,right=-1,bottom=-1;
+    for(let i=0;i<pixels.data.length;i+=4){const g=pixels.data[i]*.2126+pixels.data[i+1]*.7152+pixels.data[i+2]*.0722;
+      const value=Math.max(0,Math.min(255,(g-128)*1.6+128));pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=value;
+      if(value<224){const x=(i/4)%canvas.width,y=Math.floor(i/4/canvas.width);left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}}
+    ctx.putImageData(pixels,0,0);
+    // Excess white around a single digit can make Tesseract report an empty
+    // page. Trim only the exterior blank margin; include ALL ink, decimal dots
+    // and any unexpected text, which the unrestricted OCR guard will reject.
+    if(right>=left&&bottom>=top){
+      const border=12,trimmed=document.createElement('canvas');trimmed.width=right-left+1+border*2;trimmed.height=bottom-top+1+border*2;
+      const tc=trimmed.getContext('2d');if(!tc)throw new Error('無法整理數字區域。');tc.fillStyle='#fff';tc.fillRect(0,0,trimmed.width,trimmed.height);
+      tc.drawImage(canvas,left,top,right-left+1,bottom-top+1,border,border,right-left+1,bottom-top+1);
+      offset.x0+=(left-border)/factor;offset.y0+=(top-border)/factor;canvas.width=canvas.height=1;canvas=trimmed;
+    }
+  }
+  return {canvas,scale:factor,offset};
+}
+export function remapData(data,scale,offset={x0:0,y0:0}) {
+  const box=b=>b&&({x0:b.x0/scale+offset.x0,y0:b.y0/scale+offset.y0,x1:b.x1/scale+offset.x0,y1:b.y1/scale+offset.y0});
+  return {...data,blocks:data.blocks?.map(b=>({...b,bbox:box(b.bbox),paragraphs:b.paragraphs?.map(p=>({...p,bbox:box(p.bbox),lines:p.lines?.map(l=>({...l,bbox:box(l.bbox),words:l.words?.map(w=>({...w,bbox:box(w.bbox)}))}))}))}))};
+}

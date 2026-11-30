@@ -7,15 +7,15 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' blob: data:; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="在手機本機辨識截圖的姓名與本月點數，確認後加上大紅字，逐張儲存或分享。圖片不上傳。">
-  <title>美樂家圖片紅字標記工具 V1.0.3</title>
+  <title>美樂家圖片紅字標記工具 V1.0.4</title>
   <link rel="stylesheet" href="./style.css?v=1.0.2">
   <script defer src="./vendor/tesseract/tesseract.min.js"></script>
-  <script type="module" src="./src/app.mjs?v=1.0.3"></script>
+  <script type="module" src="./src/app.mjs?v=1.0.4"></script>
 </head>
 <body>
   <main>
     <header>
-      <p class="eyebrow">圖片留在手機裡 · V1.0.3</p>
+      <p class="eyebrow">圖片留在手機裡 · V1.0.4</p>
       <h1>姓名、點數<br>一眼就看到。</h1>
       <p class="intro">一次選多張，清楚辨識後自動加上大紅字。</p>
     </header>
@@ -44,7 +44,7 @@
         <label>姓名<input class="name-input" type="text" maxlength="40" autocomplete="off" placeholder="確認完整姓名（含雙人姓名）" required></label>
         <label>本月訂貨點數<div class="points-field"><input class="points-input" type="text" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="例如 35.5" required><span>點</span></div></label>
       </div>
-      <p class="confirm-hint">辨識明確時自動產圖；有疑義才留白。成品仍請核對姓名、點數及月份。</p>
+      <p class="confirm-hint">辨識明確時自動產圖；有疑義時保留可靠候選供確認。成品仍請核對姓名、點數及月份。</p>
       <details class="raw-details"><summary>檢視 OCR 原始文字</summary><pre class="raw-text">尚未辨識</pre></details>
       <button type="button" class="retry quiet" hidden>重新辨識</button>
       <button type="button" class="make button primary">確認並製作圖片</button>

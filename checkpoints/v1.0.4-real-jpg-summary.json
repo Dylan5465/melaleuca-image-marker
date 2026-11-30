@@ -1,0 +1,70 @@
+{
+  "providedRealInputs": {
+    "format": "JPEG",
+    "count": 2,
+    "dimensions": [
+      870,
+      1882
+    ]
+  },
+  "engines": {
+    "chromium": {
+      "automaticPNGCount": 2,
+      "outputDimensions": [
+        [
+          870,
+          1882
+        ],
+        [
+          870,
+          1882
+        ]
+      ],
+      "pointValuesUnchanged": true,
+      "knownPriorCaseOracle": "PASS",
+      "secondCaseGroundTruth": "USER_CONFIRMATION_PENDING",
+      "nameAcceptanceScores": [
+        95,
+        86
+      ],
+      "actualRendererTextOrderAndStyle": "PASS",
+      "downloadPNG": "PASS",
+      "fileShareTestDouble": "PASS",
+      "externalOrUploadRequests": 0
+    },
+    "webkit": {
+      "automaticPNGCount": 2,
+      "outputDimensions": [
+        [
+          870,
+          1882
+        ],
+        [
+          870,
+          1882
+        ]
+      ],
+      "pointValuesUnchanged": true,
+      "knownPriorCaseOracle": "PASS",
+      "secondCaseGroundTruth": "USER_CONFIRMATION_PENDING",
+      "nameAcceptanceScores": [
+        95,
+        86
+      ],
+      "actualRendererTextOrderAndStyle": "PASS",
+      "downloadPNG": "PASS",
+      "fileShareTestDouble": "PASS",
+      "externalOrUploadRequests": 0
+    }
+  },
+  "formalOriginalPNG": {
+    "available": false,
+    "test": "NOT_RUN",
+    "requiredDimensions": [
+      1284,
+      2778
+    ]
+  },
+  "deployment": "NOT_PERFORMED",
+  "nativeIPhoneLineDelivery": "PENDING"
+}

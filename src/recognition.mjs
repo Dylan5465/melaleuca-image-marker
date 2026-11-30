@@ -27,31 +27,38 @@ export function readNameRegion(data) {
   const values=lines.map(line=>({...line,text:line.text.replace(/^(?:姓\s*名|名\s*稱)\s*[:：]?\s*/u,'')})).filter(line=>!isInterfaceLabel(line.text));
   // A crop is one profile's complete name, including a second name. No surname
   // lists, character replacement, whitespace collapsing or partial-name picks.
-  if(!values.length||values.length>2||values.some(line=>!isPlausibleName(line.text)))return {name:'',nameConfidence:0,ambiguousName:values.length>0};
+  if(!values.length||values.length>2||values.some(line=>!isPlausibleName(line.text)))return {name:'',nameConfidence:0,ambiguousName:values.length>0,
+    reason:!values.length?(lines.length?'interface_only':'no_text'):values.length>2?'too_many_lines':'invalid_name_text'};
   if(values.length===2&&values.every(line=>line.bbox)) {
     const [a,b]=values.map(line=>line.bbox);const unit=Math.max(a.y1-a.y0,b.y1-b.y0);
-    if(b.y0-a.y1>unit*.8||Math.abs((a.x0+a.x1-b.x0-b.x1)/2)>Math.max(a.x1-a.x0,b.x1-b.x0)*.6)return {name:'',nameConfidence:0,ambiguousName:true};
+    if(b.y0-a.y1>unit*.8||Math.abs((a.x0+a.x1-b.x0-b.x1)/2)>Math.max(a.x1-a.x0,b.x1-b.x0)*.6)return {name:'',nameConfidence:0,ambiguousName:true,reason:'separate_text_blocks'};
   }
   return {name:values.map(line=>line.text).join(' '),nameConfidence:Math.min(...values.map(line=>line.confidence)),ambiguousName:false};
 }
 export function resolveNameReadings(readings,baseline={}) {
   const compact=value=>String(value??'').replace(/\s/g,'');
+  const possible=readings.filter(r=>isPlausibleName(r.name)&&r.nameConfidence>=50&&!r.ambiguousName);
+  if(!possible.length&&isPlausibleName(baseline.name)&&baseline.nameConfidence>=50&&!baseline.ambiguousName)possible.push({...baseline,source:'page_candidate_for_review'});
+  const best=[...possible].sort((a,b)=>b.nameConfidence-a.nameConfidence)[0];
+  const review=reason=>({name:best?.name||'',nameConfidence:best?.nameConfidence||0,ambiguousName:Boolean(best),reason,
+    candidates:possible.map(r=>({name:r.name,confidence:r.nameConfidence}))});
   const groups=new Map();
   for(const reading of readings){if(!isPlausibleName(reading.name)||reading.nameConfidence<70||reading.ambiguousName)continue;
     const k=compact(reading.name),group=groups.get(k)||[];group.push(reading);groups.set(k,group);}
   const strong=[...groups].filter(([,g])=>g.some(r=>r.nameConfidence>=85));
-  if(strong.length>1)return {name:'',nameConfidence:0,ambiguousName:true};
+  if(strong.length>1)return {...review('conflicting_readings'),ambiguousName:true};
   const candidates=[...groups].filter(([k,g])=>{
     const matches=isPlausibleName(baseline.name)&&compact(baseline.name)===k&&baseline.nameConfidence>=85&&!baseline.ambiguousName;
     return (g.length>=2&&g.some(r=>r.nameConfidence>=85))||matches;
   });
-  if(candidates.length!==1||strong.some(([k])=>k!==candidates[0]?.[0]))return {name:'',nameConfidence:0,ambiguousName:groups.size>0};
+  if(candidates.length!==1||strong.some(([k])=>k!==candidates[0]?.[0]))return review(!possible.length?'no_valid_candidate':Math.max(...possible.map(r=>r.nameConfidence))<85?'low_confidence':'insufficient_agreement');
   const [k,group]=candidates[0];
   // Select an actual crop reading. Never synthesize text or collapse spaces;
   // prefer a reading that retained the separation of a dual name.
   const chosen=group.find(r=>/\p{Zs}/u.test(r.name))||group[0];
   const matches=compact(baseline.name)===k&&!baseline.ambiguousName;
-  return {name:chosen.name,nameConfidence:Math.max(...group.map(r=>r.nameConfidence),matches?baseline.nameConfidence||0:0),ambiguousName:false};
+  return {name:chosen.name,nameConfidence:Math.max(...group.map(r=>r.nameConfidence),matches?baseline.nameConfidence||0:0),ambiguousName:false,reason:'confirmed',
+    candidates:possible.map(r=>({name:r.name,confidence:r.nameConfidence})),baselineConfidence:matches?baseline.nameConfidence||0:0};
 }
 export function readNumberRegion(data) {
   const lines=ocrLines(data);

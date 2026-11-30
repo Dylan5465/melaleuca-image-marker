@@ -1,6 +1,6 @@
 import {cancelOCR,stopOCR} from './ocr.mjs?v=1.0.2';
-import {recognizeProfile} from './profile-ocr.mjs?v=1.0.3';
-import {retainFields,validateFields} from './recognition.mjs?v=1.0.3';
+import {recognizeProfile} from './profile-ocr.mjs?v=1.0.4';
+import {retainFields,validateFields} from './recognition.mjs?v=1.0.4';
 import {renderMarkedImage} from './render.mjs?v=1.0.2';
 import {supportsFileShare,shareImageFile} from './share.mjs?v=1.0.2';
 
@@ -115,7 +115,7 @@ async function processOCR(job) {
     },apply,{isCancelled:()=>job.removed||job.manualConfirmed});
     if(job.removed||job.manualConfirmed)return;
     const unclear=[];
-    if(!job.reading.name||job.reading.nameConfidence<85||job.reading.ambiguousName)unclear.push('姓名');
+    if(!job.reading.name||job.reading.nameConfidence<85||job.reading.ambiguousName)unclear.push(job.reading.name?'姓名候選':'姓名');
     if(!job.reading.points||job.reading.pointsConfidence<85||job.reading.ambiguousPoints)unclear.push('本月訂貨點數');
     const automatic=job.reading.automatic&&!job.dirtyName&&!job.dirtyPoints;
     message.textContent=automatic?'完整姓名與本月訂貨點數辨識明確，將自動產圖。':unclear.length?`請核對${unclear.join('、')}；其他已辨識欄位會保留。`:'已保留您的修改，請製作圖片。';

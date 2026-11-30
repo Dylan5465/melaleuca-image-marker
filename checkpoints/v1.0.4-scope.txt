@@ -1,0 +1,6 @@
+PASS unchanged V1.0.3 src/ocr.mjs: e185b6a60c69357fa7fc047a3d0ab8f700b2b2ea82a65208ae387177b6421140
+PASS unchanged V1.0.3 src/render.mjs: fb03a41335fdf16fe4fc0d89655e266069ece8e400f0da009740c90d3d624875
+PASS unchanged V1.0.3 src/share.mjs: f6c1c18c44357205f2deee8742430befe432250da5b69a903e0583da918594eb
+PASS unchanged V1.0.3 point parsing and consensus: b2a765cbdc579115e3621b74171ea1b8ff4e86d1def5ace360bde8ac8fa5c53b
+PASS unchanged V1.0.3 point geometry: a730c1cf4f7c5fb099471e3c90edf476cf2e6eed4d6f0b34ef9020e635e66188
+PASS unchanged V1.0.3 point recognition pipeline: 3cfb2bb9c1787ba07d79d7bcc8b9b393c5d346397958d0fb528d3e5d5f07068f

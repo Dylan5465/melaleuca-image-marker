@@ -1,4 +1,4 @@
-import {ocrLines,monthlyLabel,normalizePoints,isPlausibleName,isIdentityLabel,isInterfaceLabel} from './recognition.mjs?v=1.0.3';
+import {ocrLines,monthlyLabel,normalizePoints,isPlausibleName,isIdentityLabel,isInterfaceLabel} from './recognition.mjs?v=1.0.4';
 const key=text=>String(text).normalize('NFKC').replace(/\s/g,'').replaceAll('：',':');
 const union=boxes=>({x0:Math.min(...boxes.map(b=>b.x0)),y0:Math.min(...boxes.map(b=>b.y0)),x1:Math.max(...boxes.map(b=>b.x1)),y1:Math.max(...boxes.map(b=>b.y1))});
 export function boundRect(box,width,height,pad=0) {
@@ -51,7 +51,7 @@ export function numberBelowLabel(label,lines,width,height) {
 // Detect a circular profile image against a uniform surround. This is a local
 // pixel heuristic, not facial recognition. Uncertain circles are not accepted.
 export function detectAvatar({data,width,height},accountTop=height*.65) {
-  const minR=Math.max(10,Math.round(width*.04)),maxR=Math.round(width*.125);
+  const minR=Math.max(10,Math.round(width*.04)),maxR=Math.round(width*.30);
   const yLimit=Math.min(height,accountTop,width*1.55);const step=Math.max(4,Math.round(width/110));
   const samples=32;const angles=Array.from({length:samples},(_,i)=>[Math.cos(i*Math.PI*2/samples),Math.sin(i*Math.PI*2/samples)]);
   const color=(x,y)=>{const i=(Math.round(y)*width+Math.round(x))*4;return [data[i],data[i+1],data[i+2]];};
@@ -79,14 +79,21 @@ export function nameUnderAvatar(avatar,width,height,account) {
     y0:avatar.y1+width*.008,y1:Math.min(account?.y0??height,avatar.y1+width*.20)},width,height);
 }
 export function prominentNameRegion(anchors) {
-  const {lines,width,height,account}=anchors;if(!account)return null;
-  const heights=lines.map(line=>line.bbox.y1-line.bbox.y0).sort((a,b)=>a-b),median=heights[Math.floor(heights.length/2)]||0;
-  const candidates=lines.filter(line=>isPlausibleName(line.text)&&line.confidence>=70&&
-    line.bbox.y0>account.y0-width*.8&&line.bbox.y1<account.y0&&line.bbox.y1<height*.55&&line.bbox.y1-line.bbox.y0>=median*1.15);
-  if(!candidates.length||candidates.length>2)return null;
-  const b=union(candidates.map(line=>line.bbox));const h=Math.max(...candidates.map(line=>line.bbox.y1-line.bbox.y0));
-  if(b.y1-b.y0>h*2.5)return null;
-  return boundRect({x0:width*.02,x1:width*.98,y0:b.y0-h*.35,y1:Math.min(account.y0,b.y1+h*.7)},width,height);
+  const {lines,width,height,account}=anchors;
+  // This is location evidence, not an OCR acceptance threshold. A weak page
+  // reading may still locate text for a fresh, higher-quality region OCR.
+  const candidates=lines.filter(line=>isPlausibleName(line.text)&&
+    line.bbox.y0>height*.12&&line.bbox.y1<Math.min(account?.y0??height,height*.55)&&
+    Math.abs((line.bbox.x0+line.bbox.x1)/2-width/2)<width*.24&&line.bbox.y1-line.bbox.y0>=width*.025);
+  if(!candidates.length)return null;
+  const score=line=>(line.bbox.y1-line.bbox.y0)-Math.abs((line.bbox.y0+line.bbox.y1)/2-height*.305)/height*width*.5;
+  candidates.sort((a,b)=>score(b)-score(a));
+  const first=candidates[0],h=first.bbox.y1-first.bbox.y0;
+  const group=candidates.filter(line=>Math.abs((line.bbox.y1-line.bbox.y0)-h)<h*.35&&
+    (line===first||Math.min(Math.abs(line.bbox.y0-first.bbox.y1),Math.abs(first.bbox.y0-line.bbox.y1))<h*.8));
+  if(group.length>2)return null;
+  const b=union(group.map(line=>line.bbox));
+  return boundRect({x0:width*.02,x1:width*.98,y0:b.y0-h*.35,y1:Math.min(account?.y0??height,b.y1+h*.7)},width,height);
 }
 export const isGreenLabelPixel=(r,g,b)=>g>=75&&g-r>18&&g-Math.max(r,b)>Math.max(18,g*.25);
 const isBlackPixel=(r,g,b)=>Math.max(r,g,b)<150&&Math.max(r,g,b)-Math.min(r,g,b)<65&&!isGreenLabelPixel(r,g,b);
@@ -104,7 +111,7 @@ function colorBands(pixels,predicate,top,bottom,joinGap) {
 }
 // Coordinates are located on an analysis copy, then projected back to the
 // original image. OCR never reads the UI preview/thumbnail.
-export function profileNameRegions(pixels,anchors,avatar=null) {
+function anchoredProfileNameRegions(pixels,anchors,avatar=null) {
   const {width,height}=pixels,factor=anchors.width/width;
   const small=b=>b&&({x0:b.x0/factor,y0:b.y0/factor,x1:b.x1/factor,y1:b.y1/factor});
   const lines=anchors.lines.map(line=>({...line,bbox:small(line.bbox)}));
@@ -115,7 +122,7 @@ export function profileNameRegions(pixels,anchors,avatar=null) {
     const h=b.y1-b.y0,w=b.x1-b.x0;
     const role=roleLines.some(line=>line.bbox.y0<b.y1+3&&line.bbox.y1>b.y0-3);
     if(lines.some(line=>isInterfaceLabel(line.text)&&!isIdentityLabel(line.text)&&line.bbox.y0<b.y1+3&&line.bbox.y1>b.y0-3))return false;
-    return h>=width*.01&&h<=width*.10&&w>=width*(role ? .035 : .08)&&w/h>=(role?1.5:3)&&Math.abs((b.x0+b.x1)/2-center)<width*.24;
+    return h>=width*.01&&h<=width*.10&&w>=width*(role ? .035 : .08)&&w<=width*.75&&w/h>=(role?1.5:3)&&Math.abs((b.x0+b.x1)/2-center)<width*.24;
   });
   green.sort((a,b)=>{
     const near=box=>roleLines.some(line=>line.bbox.y0<box.y1+3&&line.bbox.y1>box.y0-3)?0:1;
@@ -151,6 +158,63 @@ export function profileNameRegions(pixels,anchors,avatar=null) {
   const expanded=rect&&boundRect({...rect,y0:Math.max(top*factor,rect.y0-pad*factor),y1:Math.min(stop*factor,rect.y1+pad*factor)},anchors.width,anchors.height);
   const rects=[rect,expanded].filter(Boolean).filter((r,i,all)=>!all.slice(0,i).some(a=>a.y0===r.y0&&a.y1===r.y1));
   return {rects,rows:chosen.length,badge:badge&&{...badge},evidence:badge?'badge-bottom+black-row':'avatar-or-explicit+black-row'};
+}
+function nonNameLine(line) {
+  return isInterfaceLabel(line.text)||/^\d+(?:[.,]\d+)?$/.test(key(line.text))||/^(?:任務|(?:已)?解鎖徽章|聯絡方式|連結至聯絡人)(?:\s|[:：\d]|$)/u.test(line.text);
+}
+// A member's centered name may exist without a badge or a detectable avatar.
+// Ratios locate the layout only; pixels/geometry choose text, never an answer.
+export function fixedProfileNameRegions(pixels,anchors) {
+  const {data,width,height}=pixels,factor=anchors.width/width;
+  const top=anchors.height*.25/factor,bottom=Math.min(height,anchors.height*.36/factor);
+  const search={x0:0,y0:top*factor,x1:anchors.width,y1:bottom*factor};
+  const lines=anchors.lines.map(line=>({...line,bbox:{x0:line.bbox.x0/factor,y0:line.bbox.y0/factor,x1:line.bbox.x1/factor,y1:line.bbox.y1/factor}}));
+  const rejected=[];
+  const bands=colorBands(pixels,isBlackPixel,top,bottom,Math.ceil(width*.012)).filter(b=>{
+    const h=b.y1-b.y0,w=b.x1-b.x0;let reason;
+    if(b.y0<=top+1||b.y1>=bottom-1)reason='clipped_search_edge';
+    else if(h<width*.02||h>width*.15||w<width*.07||w>width*.94)reason='not_name_typography';
+    else if(Math.abs((b.x0+b.x1)/2-width/2)>width*.15)reason='not_centered';
+    else if(lines.some(line=>nonNameLine(line)&&line.bbox.y0<b.y1&&line.bbox.y1>b.y0))reason='interface_or_numeric_row';
+    let white=0,total=0;
+    const margin=Math.max(3,Math.round(h*.4));
+    for(let y=b.y0;y<b.y1;y++)for(const range of [[b.x0-margin*2,b.x0-margin],[b.x1+margin,b.x1+margin*2]])for(let x=Math.max(0,Math.floor(range[0]));x<Math.min(width,Math.ceil(range[1]));x++){
+      const i=(y*width+x)*4,r=data[i],g=data[i+1],blue=data[i+2];total++;
+      if(Math.min(r,g,blue)>220&&Math.max(r,g,blue)-Math.min(r,g,blue)<25)white++;
+    }
+    if(!reason&&(!total||white/total<.75))reason='not_white_background';
+    if(reason){rejected.push({rect:{x0:b.x0*factor,y0:b.y0*factor,x1:b.x1*factor,y1:b.y1*factor},reason});return false;}
+    return true;
+  });
+  bands.sort((a,b)=>Math.abs((a.y0+a.y1)/2-(top+bottom)/2)-Math.abs((b.y0+b.y1)/2-(top+bottom)/2));
+  const candidates=[];
+  for(const seed of bands){
+    const rows=bands.filter(b=>Math.abs((b.y1-b.y0)-(seed.y1-seed.y0))<(seed.y1-seed.y0)*.4&&
+      (b===seed||Math.min(Math.abs(b.y0-seed.y1),Math.abs(seed.y0-b.y1))<(seed.y1-seed.y0)*.8)).sort((a,b)=>a.y0-b.y0);
+    const b=union(rows),pad=Math.max(4,(seed.y1-seed.y0)*.3);
+    const rect=boundRect({x0:(b.x0-pad)*factor,y0:(b.y0-pad)*factor,x1:(b.x1+pad)*factor,y1:(b.y1+pad)*factor},anchors.width,anchors.height);
+    if(rect&&!candidates.some(c=>c.rect.x0===rect.x0&&c.rect.y0===rect.y0&&c.rect.x1===rect.x1&&c.rect.y1===rect.y1))candidates.push({rect,rows:rows.length,evidence:'fixed-25-36-white-black-centered'});
+  }
+  return {candidates,diagnostic:{strategy:'fixed_profile_band',search,candidateCount:candidates.length,rejected}};
+}
+export function profileNameRegions(pixels,anchors,avatar=null) {
+  const fixed=fixedProfileNameRegions(pixels,anchors),anchored=anchoredProfileNameRegions(pixels,anchors,avatar);
+  const candidates=[...fixed.candidates,...anchored.rects.map(rect=>({rect,rows:anchored.rows||1,evidence:anchored.evidence}))]
+    .filter((c,i,all)=>!all.slice(0,i).some(a=>JSON.stringify(a.rect)===JSON.stringify(c.rect)));
+  return {rects:candidates.map(c=>c.rect),candidates,rows:candidates[0]?.rows||1,badge:anchored.badge,evidence:candidates[0]?.evidence||'missing',
+    diagnostics:[fixed.diagnostic,{strategy:'badge_avatar_or_prominent',candidateCount:anchored.rects.length,evidence:anchored.evidence}]};
+}
+// Remove only exterior whitespace from a name crop. All black components,
+// both names, and the original spaces between them stay in the same image.
+export function trimNameWhitespace(canvas) {
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw new Error('姓名裁切無法讀取。');
+  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);let left=canvas.width,top=canvas.height,right=-1,bottom=-1;
+  for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){const i=(y*canvas.width+x)*4;if(isBlackPixel(pixels.data[i],pixels.data[i+1],pixels.data[i+2])){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}}
+  if(right<left)return {canvas,offset:{x0:0,y0:0},ink:null};
+  const border=12,result=document.createElement('canvas');result.width=right-left+1+border*2;result.height=bottom-top+1+border*2;
+  const out=result.getContext('2d');if(!out)throw new Error('姓名空白無法整理。');out.fillStyle='#fff';out.fillRect(0,0,result.width,result.height);
+  out.drawImage(canvas,left,top,right-left+1,bottom-top+1,border,border,right-left+1,bottom-top+1);
+  return {canvas:result,offset:{x0:left-border,y0:top-border},ink:{x0:left,y0:top,x1:right+1,y1:bottom+1}};
 }
 export function isolateBlackNameInk(canvas) {
   const copy=document.createElement('canvas');copy.width=canvas.width;copy.height=canvas.height;

@@ -65,11 +65,11 @@ try {
     if(actual.name!==item.name||actual.points!==item.points)console.log('Generated debug OCR:',await card.locator('.raw-text').textContent());
     if(identity){
       const nameCorrect=actual.name===item.name;
-      const safeNameReview=item.reviewAllowed&&!actual.name&&actual.nameReview;
+      const safeNameReview=item.reviewAllowed&&actual.nameReview&&!actual.produced;
       const safePoints=actual.points===item.points||(!actual.points&&actual.pointsReview);
       const ready=Boolean(actual.name&&actual.points&&!actual.nameReview&&!actual.pointsReview);
       if(!nameCorrect&&!safeNameReview||!safePoints||actual.name===item.role||actual.produced!==ready)failures.push(i);
-      if(safeNameReview){nameAccuracyPending++;console.log('ACCURACY PARTIAL: generated uncommon name was not recognized; manual field required, not counted as OCR success.');}
+      if(safeNameReview){nameAccuracyPending++;console.log('ACCURACY PARTIAL: generated uncommon name/candidate requires manual review; not counted as OCR success.');}
       if(actual.pointsReview){pointsReviewCount++;console.log('POINT REVIEW: generated field is unresolved; V1.0.2 point code is unchanged.');}
     }else if(actual.name!==item.name||actual.points!==item.points||actual.produced!==Boolean(!item.noName&&!item.noPoints))failures.push(i);
     if(actual.produced)automaticCount++;
@@ -82,11 +82,11 @@ try {
   if(!identity){await partial.locator('.points-input').fill('38');await partial.locator('.make').click();await partial.locator('.result').waitFor({state:'visible'});
   assert.equal(await partial.locator('.name-input').inputValue(),cases[5].name);}
   const crop=await page.evaluate(async()=>{
-    const {cropImage}=await import('./src/regions.mjs?v=1.0.3');const c=document.createElement('canvas');c.width=200;c.height=100;const ctx=c.getContext('2d');ctx.fillStyle='#246e3c';ctx.fillRect(0,0,200,100);
+    const {cropImage}=await import('./src/regions.mjs?v=1.0.4');const c=document.createElement('canvas');c.width=200;c.height=100;const ctx=c.getContext('2d');ctx.fillStyle='#246e3c';ctx.fillRect(0,0,200,100);
     const {canvas,scale}=cropImage(c,{x0:20,y0:10,x1:100,y1:60},{scale:4,grayscale:true});const rgb=canvas.getContext('2d').getImageData(30,30,1,1).data;return {scale,rgb:[...rgb],original:[...ctx.getImageData(30,30,1,1).data]};
   });
   assert.ok(crop.scale>=2&&crop.scale<=4);assert.equal(crop.rgb[0],crop.rgb[1]);assert.equal(crop.rgb[1],crop.rgb[2]);assert.notDeepEqual(crop.rgb,crop.original);
   assert.deepEqual(errors,[]);
   if(!identity)console.log(`PASS ${engine} legacy layout (generated): single/dual names, 0/35/35.5/38/100, five sizes, independent partial fields, auto PNG, preserved dimensions and GET-only traffic.`);
-  console.log('Real original screenshots: NOT_AVAILABLE. iPhone/LINE acceptance: PENDING.');
+  console.log('Generated-fixture run only; real-input acceptance is recorded separately. iPhone/LINE acceptance: PENDING.');
 }finally{await context.close();await browser.close();}

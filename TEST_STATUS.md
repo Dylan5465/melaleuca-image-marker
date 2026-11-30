@@ -34,4 +34,4 @@
 
 部署入口：https://dylan5465.github.io/melaleuca-image-marker/?v=1.0.3
 
-發布與正式網址驗證詳見 checkpoints/v1.0.3.md。V1.0.2 紀錄保留於 v1.0.2-test-history.md，舊網站擷取專案持續停止。
+已部署來源 Commit 3abca61，Actions 46423734629 成功；HTTPS 200／V1.0.3 入口核對及正式網址範圍回歸完成（保留相同準確率限制），見 checkpoints/v1.0.3-production.txt。發布詳見 checkpoints/v1.0.3.md。V1.0.2 紀錄保留於 v1.0.2-test-history.md，舊網站擷取專案持續停止。

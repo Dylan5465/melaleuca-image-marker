@@ -1,0 +1,50 @@
+{
+  "version": "1.0.4",
+  "date": "2026-12-01",
+  "releaseGate": "User accepted two supplied real originals in place of the unavailable third PNG",
+  "realImages": 2,
+  "engines": {
+    "chromium": {
+      "realImages": 2,
+      "exactNames": 2,
+      "exactMonthlyPoints": 2,
+      "automaticPNGOutputs": 2,
+      "manualEdits": 0,
+      "sourceDimensions": [
+        870,
+        1882
+      ],
+      "wholeImagePreserved": true,
+      "pointsAboveFullName": true,
+      "centeredBoldRed": true,
+      "pngDownload": true,
+      "pngFileShareTestDouble": true,
+      "externalOrUploadRequests": 0
+    },
+    "webkit": {
+      "realImages": 2,
+      "exactNames": 2,
+      "exactMonthlyPoints": 2,
+      "automaticPNGOutputs": 2,
+      "manualEdits": 0,
+      "sourceDimensions": [
+        870,
+        1882
+      ],
+      "wholeImagePreserved": true,
+      "pointsAboveFullName": true,
+      "centeredBoldRed": true,
+      "pngDownload": true,
+      "pngFileShareTestDouble": true,
+      "externalOrUploadRequests": 0
+    }
+  },
+  "independentOracle": "macOS Vision on-device, original name row with spaces and monthly number directly below exact label; no production OCR inputs or code changed",
+  "unitTests": {
+    "passed": 38,
+    "failed": 0
+  },
+  "staticChecks": "PASS",
+  "iphoneSafariAndActualLineReceipt": "PENDING_DEVICE_ACCEPTANCE",
+  "privateDataPublished": false
+}

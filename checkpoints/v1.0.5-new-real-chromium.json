@@ -1,0 +1,121 @@
+{
+  "engine": "chromium",
+  "total": 9,
+  "automatic": 7,
+  "needsReview": 2,
+  "independentlyCorroboratedAutomatic": 0,
+  "manualEntry": 0,
+  "externalUploads": 0,
+  "summary": [
+    {
+      "image": 1,
+      "size": [
+        1284,
+        2778
+      ],
+      "automatic": true,
+      "independentNameAgreement": true,
+      "independentMonthlyPointsAgreement": false,
+      "selectionAndEditorCorrect": true,
+      "fullSizeAndDownload": true
+    },
+    {
+      "image": 2,
+      "size": [
+        1284,
+        2778
+      ],
+      "automatic": true,
+      "independentNameAgreement": true,
+      "independentMonthlyPointsAgreement": false,
+      "selectionAndEditorCorrect": true,
+      "fullSizeAndDownload": true
+    },
+    {
+      "image": 3,
+      "size": [
+        1284,
+        2778
+      ],
+      "automatic": true,
+      "independentNameAgreement": true,
+      "independentMonthlyPointsAgreement": false,
+      "selectionAndEditorCorrect": true,
+      "fullSizeAndDownload": true
+    },
+    {
+      "image": 4,
+      "size": [
+        1284,
+        2778
+      ],
+      "automatic": true,
+      "independentNameAgreement": true,
+      "independentMonthlyPointsAgreement": false,
+      "selectionAndEditorCorrect": true,
+      "fullSizeAndDownload": true
+    },
+    {
+      "image": 5,
+      "size": [
+        1284,
+        2778
+      ],
+      "automatic": false,
+      "independentNameAgreement": true,
+      "independentMonthlyPointsAgreement": false,
+      "selectionAndEditorCorrect": true,
+      "fullSizeAndDownload": false
+    },
+    {
+      "image": 6,
+      "size": [
+        1284,
+        2778
+      ],
+      "automatic": false,
+      "independentNameAgreement": false,
+      "independentMonthlyPointsAgreement": false,
+      "selectionAndEditorCorrect": true,
+      "fullSizeAndDownload": false
+    },
+    {
+      "image": 7,
+      "size": [
+        1284,
+        2778
+      ],
+      "automatic": true,
+      "independentNameAgreement": true,
+      "independentMonthlyPointsAgreement": false,
+      "selectionAndEditorCorrect": true,
+      "fullSizeAndDownload": true
+    },
+    {
+      "image": 8,
+      "size": [
+        1284,
+        2778
+      ],
+      "automatic": true,
+      "independentNameAgreement": true,
+      "independentMonthlyPointsAgreement": false,
+      "selectionAndEditorCorrect": true,
+      "fullSizeAndDownload": true
+    },
+    {
+      "image": 9,
+      "size": [
+        1284,
+        2778
+      ],
+      "automatic": true,
+      "independentNameAgreement": true,
+      "independentMonthlyPointsAgreement": false,
+      "selectionAndEditorCorrect": true,
+      "fullSizeAndDownload": true
+    }
+  ],
+  "actualIPhoneLine": "NOT_RUN",
+  "independentOCRAgreementDoesNotReplaceHumanSourceReview": true
+}

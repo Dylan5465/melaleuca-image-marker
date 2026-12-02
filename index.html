@@ -7,15 +7,15 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' blob: data:; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="在手機本機辨識截圖的姓名與本月點數，確認後加上大紅字，逐張儲存或分享。圖片不上傳。">
-  <title>美樂家圖片紅字標記工具 V1.0.4</title>
-  <link rel="stylesheet" href="./style.css?v=1.0.2">
+  <title>美樂家圖片紅字標記工具 V1.0.5</title>
+  <link rel="stylesheet" href="./style.css?v=1.0.5">
   <script defer src="./vendor/tesseract/tesseract.min.js"></script>
-  <script type="module" src="./src/app.mjs?v=1.0.4"></script>
+  <script type="module" src="./src/app.mjs?v=1.0.5"></script>
 </head>
 <body>
   <main>
     <header>
-      <p class="eyebrow">圖片留在手機裡 · V1.0.4</p>
+      <p class="eyebrow">圖片留在手機裡 · V1.0.5</p>
       <h1>姓名、點數<br>一眼就看到。</h1>
       <p class="intro">一次選多張，清楚辨識後自動加上大紅字。</p>
     </header>
@@ -25,7 +25,15 @@
       <p>可一次選多張，每張獨立辨識與輸出。</p>
       <p class="privacy">所有 OCR 與合成都在瀏覽器內完成。<br>圖片、姓名與點數不會上傳。</p>
     </section>
-    <div id="batch-actions" class="batch-actions" hidden><button type="button" id="recognize-all" class="button secondary">重新辨識全部</button><button type="button" id="make-all" class="button primary">確認並製作全部</button></div>
+    <section id="batch-actions" class="batch-toolbar" aria-label="批次操作" hidden>
+      <div class="batch-counts" role="status" aria-live="polite"><span>上傳 <strong id="upload-count">0</strong></span><span>完成 <strong id="complete-count">0</strong></span><span>待修正 <strong id="review-count">0</strong></span></div>
+      <div class="selection-actions"><span id="selected-count">已選 0 張</span><button type="button" id="select-all" class="quiet">全選完成圖</button><button type="button" id="select-none" class="quiet">取消全選</button></div>
+      <label class="batch-size-label" for="batch-size">每批最多<select id="batch-size"><option value="10">10 張</option><option value="5">5 張</option><option value="1">1 張</option></select></label>
+      <div class="batch-actions"><button type="button" id="share-all" class="button primary">分享選取圖片</button><button type="button" id="save-all" class="button secondary">儲存選取圖片</button></div>
+      <p id="batch-hint" class="save-hint">使用系統分享選單傳送圖片，或選「儲存影像／儲存至檔案」。每一批需點擊一次，不會自動連續分享。</p>
+      <p id="batch-status" class="action-status" role="status" aria-live="polite"></p>
+      <details class="batch-repair"><summary>需要重新辨識或製作？</summary><div class="batch-actions"><button type="button" id="recognize-all" class="button secondary">重新辨識全部</button><button type="button" id="make-all" class="button primary">確認並製作全部</button></div></details>
+    </section>
     <p id="global-status" class="global-status" role="status" aria-live="polite">選圖後自動辨識整批並產圖。只有不明確的欄位需要確認。</p>
     <section id="cards" aria-label="圖片與辨識結果"></section>
     <section id="empty-state" class="empty-state">
@@ -36,26 +44,28 @@
   </main>
   <template id="card-template">
     <article class="image-card">
-      <div class="card-heading"><h2></h2><button type="button" class="remove quiet" aria-label="移除這張圖片">移除</button></div>
-      <img class="source-thumb" alt="選取的原始截圖" loading="lazy">
+      <div class="card-heading"><label class="select-label"><input class="select-result" type="checkbox" disabled><span class="card-title"></span></label><button type="button" class="remove quiet" aria-label="移除這張圖片">移除</button></div>
+      <div class="comparison">
+        <figure><figcaption>原始圖片</figcaption><button type="button" class="image-zoom source-zoom" aria-label="放大原始圖片"><img class="source-thumb" alt="選取的原始截圖" loading="lazy"></button></figure>
+        <figure><figcaption>紅字成品</figcaption><div class="result-placeholder">完成後顯示</div><button type="button" class="image-zoom result" aria-label="放大紅字成品" hidden><img class="result-image" alt="已加上紅字的完整成品" loading="lazy" decoding="async"></button></figure>
+      </div>
       <p class="card-status" role="status" aria-live="polite">等待辨識</p>
       <progress max="1" value="0" aria-label="辨識進度"></progress>
-      <div class="fields">
+      <details class="edit-details" open><summary>核對或修改姓名／點數</summary><div class="fields">
         <label>姓名<input class="name-input" type="text" maxlength="40" autocomplete="off" placeholder="確認完整姓名（含雙人姓名）" required></label>
         <label>本月訂貨點數<div class="points-field"><input class="points-input" type="text" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="例如 35.5" required><span>點</span></div></label>
       </div>
       <p class="confirm-hint">辨識明確時自動產圖；有疑義時保留可靠候選供確認。成品仍請核對姓名、點數及月份。</p>
       <details class="raw-details"><summary>檢視 OCR 原始文字</summary><pre class="raw-text">尚未辨識</pre></details>
       <button type="button" class="retry quiet" hidden>重新辨識</button>
-      <button type="button" class="make button primary">確認並製作圖片</button>
+      <button type="button" class="make button primary">確認並製作圖片</button></details>
       <p class="action-status" role="status" aria-live="polite"></p>
-      <div class="result" hidden>
-        <h3>成品預覽</h3>
-        <img class="result-image" alt="已加上紅字的完整成品">
+      <div class="output-actions" hidden>
         <div class="result-actions"><button type="button" class="share button primary">分享圖片</button><a class="save button secondary" download>儲存圖片</a></div>
         <p class="save-hint">Safari 若開啟圖片，可長按圖片儲存，或從分享選單選「儲存影像」。</p>
       </div>
     </article>
   </template>
+  <dialog id="image-viewer" aria-label="全螢幕圖片預覽"><div class="viewer-toolbar"><span id="viewer-title">圖片預覽</span><button type="button" id="close-viewer" class="button secondary">關閉</button></div><div class="viewer-image-area"><img id="viewer-image" alt="全螢幕圖片"></div></dialog>
 </body>
 </html>

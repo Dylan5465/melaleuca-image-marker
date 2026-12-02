@@ -1,0 +1,11 @@
+{
+  "baseline": "34dda3bfa48bdf36f3897019a1990324671fcb5e",
+  "sha256": {
+    "src/ocr.mjs": "e185b6a60c69357fa7fc047a3d0ab8f700b2b2ea82a65208ae387177b6421140",
+    "src/profile-ocr.mjs": "75706cf2c0d1e41d7d717a0ff73b07d1a2cefb1bfd82c5d5640f9b0d42b9ac06",
+    "src/regions.mjs": "040055126a7a85af73c5f960619a785c9f0be60d4851fd950d6e89a360701fa6",
+    "src/recognition.mjs": "97e9f65769a0e728f914be1acc24b1fe85c2eb5b340bc2089368a93443bb14eb",
+    "src/render.mjs": "fb03a41335fdf16fe4fc0d89655e266069ece8e400f0da009740c90d3d624875",
+    "src/share.mjs": "f6c1c18c44357205f2deee8742430befe432250da5b69a903e0583da918594eb"
+  }
+}

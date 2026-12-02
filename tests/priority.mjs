@@ -26,7 +26,7 @@ try {
   const cards=page.locator('.image-card');
   for(let i=0;i<2;i++){await cards.nth(i).locator('.name-input').fill(i?'林小明':'王小美');await cards.nth(i).locator('.points-input').fill(i?'0':'35.5');}
   assert.equal(await cards.first().locator('.make').isEnabled(),true);
-  const start=Date.now();await page.locator('#make-all').click();
+  await page.locator('.batch-repair>summary').click();const start=Date.now();await page.locator('#make-all').click();
   await page.waitForFunction(()=>[...document.querySelectorAll('.result')].every(el=>!el.hidden),{},{timeout:5000});
   console.log(`PASS ${engine}: two confirmed PNGs produced in ${Date.now()-start}ms while OCR model download remained blocked; no per-card make clicks.`);
   const outputs=await cards.locator('.result-image').evaluateAll(images=>images.map(img=>img.src));

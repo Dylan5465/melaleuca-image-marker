@@ -56,7 +56,7 @@ try {
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.equal(requests.every(r=>new URL(r.url).origin===new URL(origin).origin&&r.method==='GET'),true);
   console.log(`PASS ${engine} actual Traditional Chinese OCR execution, expected names/points (including 本月訂貨點數 label and isolated region OCR), editable fields, 390px layout, same-origin GET-only traffic.`);
-  await page.locator('#make-all').click();
+  await page.locator('.batch-repair>summary').click();await page.locator('#make-all').click();
   await first.locator('.result').waitFor({state:'visible'});
   const pixels=await first.locator('.result-image').evaluate(async img=>{
     if(!img.complete)await new Promise(resolve=>img.onload=resolve);
@@ -71,9 +71,9 @@ try {
   await download.saveAs('private/fictional-output.png');
   const png=await readFile('private/fictional-output.png');
   assert.equal(png.subarray(1,4).toString(),'PNG');assert.equal(png.readUInt32BE(16),1080);assert.equal(png.readUInt32BE(20),1500);
-  await second.locator('.make').click();await second.locator('.result').waitFor({state:'visible'});
+  await second.locator('.edit-details>summary').click();await second.locator('.make').click();await second.locator('.result').waitFor({state:'visible'});
   assert.notEqual(await first.locator('.save').getAttribute('href'),await second.locator('.save').getAttribute('href'));
-  await first.locator('.name-input').fill('陳小美');
+  await first.locator('.edit-details>summary').click();await first.locator('.name-input').fill('陳小美');
   assert.equal(await first.locator('.result').isVisible(),false);assert.equal(await second.locator('.result').isVisible(),true);
   await first.locator('.make').click();await first.locator('.result').waitFor({state:'visible'});
   console.log('PASS real PNG composition, original dimensions/corners, red pixels, download, manual edit invalidation and rebuild.');
@@ -81,11 +81,12 @@ try {
   const shared=await page.evaluate(()=>window.shareProbe);
   assert.deepEqual(shared.keys,['files']);assert.equal(shared.type,'image/png');assert.ok(shared.size>1000);assert.equal(shared.active,true);
   await page.evaluate(()=>window.cancelShare=true);await first.locator('.share').click();
-  await page.waitForFunction(()=>document.querySelector('.save-hint')?.textContent.includes('已取消分享'));
+  await page.waitForFunction(()=>document.querySelector('.image-card .save-hint')?.textContent.includes('已取消分享'));
   assert.equal(await first.locator('.result').isVisible(),true);
   await page.evaluate(()=>Object.defineProperty(navigator,'canShare',{value:()=>false}));
-  await first.locator('.make').click();await first.locator('.share').waitFor({state:'visible'});
-  await page.waitForFunction(()=>document.querySelector('.share')?.disabled===true);
+  await first.locator('.edit-details>summary').click();await first.locator('.make').click();await first.locator('.share').waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.querySelector('.image-card .save-hint')?.textContent.includes('不支援圖片檔分享'));
+  assert.equal(await first.locator('.share').isDisabled(),true);
   assert.match(await first.locator('.save-hint').textContent(),/不支援圖片檔分享/);
   assert.ok(await first.locator('.save').getAttribute('href'));
   console.log('PASS two-image isolation, 0 points, PNG File share in user activation, cancellation, and unsupported share download fallback. Actual iPhone/LINE: NOT_RUN.');

@@ -1,0 +1,33 @@
+{
+  "version": "1.0.5",
+  "baseline": "34dda3bfa48bdf36f3897019a1990324671fcb5e",
+  "realOriginals": 2,
+  "engines": {
+    "chromium": {
+      "exactNames": 2,
+      "exactMonthlyPoints": 2,
+      "automaticPNG": 2,
+      "originalSize": [
+        870,
+        1882
+      ],
+      "downloadAndShareRegression": "PASS",
+      "externalUploads": 0
+    },
+    "webkit": {
+      "exactNames": 2,
+      "exactMonthlyPoints": 2,
+      "automaticPNG": 2,
+      "originalSize": [
+        870,
+        1882
+      ],
+      "downloadAndShareRegression": "PASS",
+      "externalUploads": 0
+    }
+  },
+  "noManualInput": true,
+  "originalGeometryAndRedOverlay": "UNCHANGED",
+  "shareValidation": "PNG_FILE_TEST_DOUBLE_IN_USER_ACTIVATION",
+  "actualIPhoneAndLine": "NOT_RUN"
+}

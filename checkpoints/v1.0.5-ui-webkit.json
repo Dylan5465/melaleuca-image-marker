@@ -1,0 +1,97 @@
+{
+  "engine": "webkit",
+  "recognizer": "STUBBED_UI_ONLY",
+  "renderer": "UNCHANGED_REAL_PNG",
+  "systemShare": "TEST_DOUBLE",
+  "actualIPhoneAndLine": "NOT_RUN",
+  "summaries": [
+    {
+      "count": 1,
+      "portraitWidths": [
+        320,
+        375,
+        390,
+        430
+      ],
+      "comparison": true,
+      "fullScreen": true,
+      "defaultSelection": true,
+      "batchShareCalls": 1,
+      "maxBatch": 10,
+      "pngFilesAndActivation": true,
+      "batchSaveViaSystemSheet": true,
+      "cancellationAndRetry": true,
+      "smallerBatchFallback": true,
+      "staleAndUncertainExcluded": true,
+      "individualDownload": true,
+      "noOverflow": true,
+      "externalUploads": 0
+    },
+    {
+      "count": 5,
+      "portraitWidths": [
+        320,
+        375,
+        390,
+        430
+      ],
+      "comparison": true,
+      "fullScreen": true,
+      "defaultSelection": true,
+      "batchShareCalls": 1,
+      "maxBatch": 10,
+      "pngFilesAndActivation": true,
+      "batchSaveViaSystemSheet": true,
+      "cancellationAndRetry": true,
+      "smallerBatchFallback": true,
+      "staleAndUncertainExcluded": true,
+      "individualDownload": true,
+      "noOverflow": true,
+      "externalUploads": 0
+    },
+    {
+      "count": 10,
+      "portraitWidths": [
+        320,
+        375,
+        390,
+        430
+      ],
+      "comparison": true,
+      "fullScreen": true,
+      "defaultSelection": true,
+      "batchShareCalls": 1,
+      "maxBatch": 10,
+      "pngFilesAndActivation": true,
+      "batchSaveViaSystemSheet": true,
+      "cancellationAndRetry": true,
+      "smallerBatchFallback": true,
+      "staleAndUncertainExcluded": true,
+      "individualDownload": true,
+      "noOverflow": true,
+      "externalUploads": 0
+    },
+    {
+      "count": 20,
+      "portraitWidths": [
+        320,
+        375,
+        390,
+        430
+      ],
+      "comparison": true,
+      "fullScreen": true,
+      "defaultSelection": true,
+      "batchShareCalls": 2,
+      "maxBatch": 10,
+      "pngFilesAndActivation": true,
+      "batchSaveViaSystemSheet": true,
+      "cancellationAndRetry": true,
+      "smallerBatchFallback": true,
+      "staleAndUncertainExcluded": true,
+      "individualDownload": true,
+      "noOverflow": true,
+      "externalUploads": 0
+    }
+  ]
+}

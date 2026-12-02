@@ -1,0 +1,5 @@
+
+> melaleuca-image-marker@1.0.5 check
+> node --check src/app.mjs && node --check src/batch-share.mjs && node --check src/ocr.mjs && node --check src/profile-ocr.mjs && node --check src/regions.mjs && node --check src/recognition.mjs && node --check src/render.mjs && node --check src/share.mjs && node scripts/check-static.mjs
+
+PASS static asset integrity, same-origin OCR paths, no app uploads/storage/HTML injection/logging.

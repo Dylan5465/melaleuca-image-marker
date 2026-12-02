@@ -1,6 +1,6 @@
 # V1.0.5 測試狀態 — 2026-12-03
 
-狀態：回歸完成後部署；實際發布結果見 checkpoints/v1.0.5-release.md。不得將下列瀏覽器測試視為 iPhone／LINE 實機驗收。
+狀態：**DEPLOYED V1.0.5**；GitHub Actions 46921964925 成功。正式 HTTPS 頁面、CSS 及 8 個模組逐位元組與驗收版本一致，發布結果見 checkpoints/v1.0.5-release.md。不得將下列瀏覽器測試視為 iPhone／LINE 實機驗收。
 
 ## 範圍鎖定
 
